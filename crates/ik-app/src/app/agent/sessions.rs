@@ -27,7 +27,8 @@ pub(crate) struct Sessions {
     pending: Option<Pending>,
     seq: u32,
     reload: bool,
-    discovering_worktrees: bool,
+    // Match by identity so a result from before disconnect can't finish a retry.
+    worktree_scan: Option<Arc<()>>,
     worktrees: Vec<PathBuf>,
     parked: HashMap<u64, Box<Chat>>,
     threads: HashMap<String, u64>,
@@ -64,7 +65,7 @@ impl Default for Sessions {
             pending: None,
             seq: 0,
             reload: false,
-            discovering_worktrees: false,
+            worktree_scan: None,
             worktrees: Vec::new(),
             parked: HashMap::new(),
             threads: HashMap::new(),
@@ -106,6 +107,12 @@ struct Resume {
 }
 
 impl Sessions {
+    fn begin_worktree_scan(&mut self) -> Arc<()> {
+        let scan = Arc::new(());
+        self.worktree_scan = Some(Arc::clone(&scan));
+        scan
+    }
+
     pub(super) fn track_worktree(&mut self, path: PathBuf) {
         if !self.worktrees.contains(&path) {
             self.worktrees.push(path);
@@ -243,7 +250,7 @@ impl Sessions {
         self.pending.is_some()
             || self.reload
             || self.resume_after_init.is_some()
-            || self.discovering_worktrees
+            || self.worktree_scan.is_some()
     }
 
     pub(crate) fn has_more(&self) -> bool {
@@ -271,7 +278,9 @@ impl Sessions {
     pub(super) fn cancel_pending(&mut self) {
         let pending = self.pending.take().is_some();
         let reload = std::mem::take(&mut self.reload);
-        self.failed |= pending || reload || self.resume_after_init.take().is_some();
+        let resume = self.resume_after_init.take().is_some();
+        let scan = self.worktree_scan.take().is_some();
+        self.failed |= pending || reload || resume || scan;
     }
 }
 
@@ -423,26 +432,35 @@ impl App {
         self.dismiss_agent_usage();
         self.agent.sessions.open = true;
         self.focus_agent(Control::Sessions);
-        if self.agent.sessions.pending.is_none() && !self.agent.sessions.discovering_worktrees {
-            if let (Some(root), Some(proxy)) = (self.agent.root.clone(), self.link.proxy.clone()) {
-                self.agent.sessions.discovering_worktrees = true;
-                let epoch = self.agent.project_epoch;
-                ik_editor::background::spawn_blocking(move || {
-                    let paths = super::worktree::known(&root);
-                    let _ =
-                        proxy.send_event(crate::app::UserEvent::AgentWorktreesFound(epoch, paths));
-                });
-            } else {
-                self.load_agent_sessions(true);
-            }
+        if self.agent.sessions.pending.is_none() && self.agent.sessions.worktree_scan.is_none() {
+            self.refresh_agent_sessions();
         }
     }
 
-    pub(in crate::app) fn agent_worktrees_found(&mut self, epoch: u64, paths: Vec<PathBuf>) {
-        if epoch != self.agent.project_epoch || self.agent.root.as_deref() != self.agent_root() {
+    fn refresh_agent_sessions(&mut self) {
+        if let (Some(root), Some(proxy)) = (self.agent.root.clone(), self.link.proxy.clone()) {
+            let scan = self.agent.sessions.begin_worktree_scan();
+            ik_editor::background::spawn_blocking(move || {
+                let paths = super::worktree::known(&root);
+                let _ = proxy.send_event(crate::app::UserEvent::AgentWorktreesFound(scan, paths));
+            });
+        } else {
+            self.load_agent_sessions(true);
+        }
+    }
+
+    pub(in crate::app) fn agent_worktrees_found(&mut self, scan: &Arc<()>, paths: Vec<PathBuf>) {
+        if self.agent.root.as_deref() != self.agent_root()
+            || !self
+                .agent
+                .sessions
+                .worktree_scan
+                .as_ref()
+                .is_some_and(|current| Arc::ptr_eq(current, scan))
+        {
             return;
         }
-        self.agent.sessions.discovering_worktrees = false;
+        self.agent.sessions.worktree_scan = None;
         for path in paths {
             self.agent.sessions.track_worktree(path);
         }
@@ -511,7 +529,11 @@ impl App {
             Control::SessionMore => {
                 // Keep the focus on a stable control when the footer changes or disappears.
                 self.focus_agent(Control::SessionTab(self.agent.sessions.archived));
-                self.load_agent_sessions(self.agent.sessions.failed());
+                if self.agent.sessions.failed() {
+                    self.refresh_agent_sessions();
+                } else {
+                    self.load_agent_sessions(false);
+                }
             }
             Control::SessionOpen(index) => {
                 let entry = &self.agent.sessions.entries[index];
@@ -1076,5 +1098,64 @@ impl Agent {
                 .iter_mut()
                 .map(|(key, chat)| (*key, chat.as_mut())),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::mpsc::TryRecvError;
+
+    #[test]
+    fn timed_out_session_list_ignores_stale_worktree_results() {
+        let root = tempfile::tempdir().unwrap();
+        let mut app = App::for_test(Default::default(), Default::default());
+        app.open_path(root.path());
+        app.config.agent_enabled = Some(true);
+        app.toggle_agent();
+        let stalled = app.agent.capture_rpc();
+        app.agent.chat.draft.set_text("Start Codex");
+        app.press_agent(Control::Input);
+        assert!(stalled.try_recv().is_ok());
+
+        // Hold the background result while the Codex handshake times out.
+        let stale = app.agent.sessions.begin_worktree_scan();
+        app.press_agent(Control::Sessions);
+        let deadline = app.agent_startup_tick(Instant::now()).unwrap();
+        assert!(app.agent_startup_tick(deadline).is_none());
+        assert!(app.agent.sessions.has_more());
+        assert!(app.agent_control_enabled(Control::SessionMore));
+
+        let rpc = app.agent.capture_rpc();
+        app.agent.prime_rpc();
+        app.agent_message(1, &Json::parse(r#"{"id":1,"result":{}}"#).unwrap());
+        for method in ["initialized", "model/list"] {
+            let request = rpc.try_recv().unwrap();
+            assert_eq!(request.get("method").and_then(Json::as_str), Some(method));
+        }
+
+        // Reopen the list and deliver the old result before the new scan finishes.
+        app.press_agent(Control::Sessions);
+        let fresh = app.agent.sessions.begin_worktree_scan();
+        app.press_agent(Control::Sessions);
+        app.agent_worktrees_found(&stale, vec![root.path().join("stale")]);
+        assert!(
+            matches!(rpc.try_recv(), Err(TryRecvError::Empty)),
+            "a cancelled worktree scan must not refresh the reopened list"
+        );
+
+        let current = root.path().join("current");
+        app.agent_worktrees_found(&fresh, vec![current.clone()]);
+        let list = rpc.try_recv().unwrap();
+        assert_eq!(
+            list.get("method").and_then(Json::as_str),
+            Some("thread/list")
+        );
+        let roots = list.get("params").unwrap().get("cwd").unwrap();
+        assert_eq!(
+            roots.as_array().unwrap(),
+            [app.agent_root().unwrap(), current.as_path()]
+                .map(|path| Json::String(path.to_string_lossy().into_owned()))
+        );
     }
 }

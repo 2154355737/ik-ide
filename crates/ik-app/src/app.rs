@@ -425,8 +425,8 @@ pub enum UserEvent {
     ),
     /// Agent 工作树创建完成：项目代数、发起的会话、结果。
     AgentWorktreeReady(u64, u64, Result<PathBuf, String>),
-    /// 已发现此项目的 Agent 工作树目录。
-    AgentWorktreesFound(u64, Vec<PathBuf>),
+    /// Agent 工作树扫描完成：扫描令牌、目录列表。
+    AgentWorktreesFound(Arc<()>, Vec<PathBuf>),
     /// 确认框中确认日志中对一个提交的操作（签出该提交、硬重置）。
     GitLogConfirmed(git::log::LogConfirmed),
     /// 确认框中确认移除参数所指的工作树；第二个参数是一并删除的分支（勾选「同时删除分支」时）。

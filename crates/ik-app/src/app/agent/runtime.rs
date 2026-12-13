@@ -5,6 +5,7 @@ use ik_i18n::t;
 use std::collections::HashMap;
 use std::ops::Range;
 use std::path::Path;
+use std::time::{Duration, Instant};
 
 use crate::app::input::context_menu::MenuTarget;
 use crate::app::{App, Focus, NoticeKind};
@@ -13,6 +14,7 @@ use crate::field::TextField;
 use super::{Chat, Control, ModelCatalog, Progress, Role, protocol, transport};
 
 const FIRST_CHAT_RPC: u64 = 1 << 32;
+const INITIALIZE_TIMEOUT: Duration = Duration::from_secs(20);
 
 // Rendering and request binding must agree on whole resource names, not prefixes.
 fn reference_ranges<'a>(text: &'a str, token: &'a str) -> impl Iterator<Item = Range<usize>> + 'a {
@@ -194,7 +196,19 @@ impl App {
             .chat
             .session
             .sync_connection(&self.agent.connection);
+        self.agent.initialize_deadline = Some(Instant::now() + INITIALIZE_TIMEOUT);
         self.send_to_codex(message);
+    }
+
+    pub(in crate::app) fn agent_startup_tick(&mut self, now: Instant) -> Option<Instant> {
+        let deadline = self.agent.initialize_deadline?;
+        if now < deadline {
+            return Some(deadline);
+        }
+        // A response or EOF from the timed-out process may already be queued.
+        self.agent.generation = self.agent.generation.wrapping_add(1);
+        self.disconnect_agent(Some(t!("agent-startup-timeout").to_owned()));
+        None
     }
 
     pub(super) fn send_agent_prompt(&mut self) {
@@ -438,6 +452,9 @@ impl App {
             self.notify_agent_error(error);
         }
         let initialized = self.agent.connection.initialized();
+        if initialized {
+            self.agent.initialize_deadline = None;
+        }
         self.agent
             .chat
             .session
@@ -514,8 +531,7 @@ impl App {
         let user_input_before = chat.session.user_input().map(|form| form.key);
         let turn_before = chat.session.active_turn();
         let activity_before = chat.activity();
-        let loading_history =
-            message.get("id").and_then(Json::as_number) == Some(f64::from(protocol::HISTORY_PAGE));
+        let loading_history = protocol::is_history_response(message);
         let history_len = chat.session.history.len();
         let history_anchor = loading_history
             .then(|| chat.transcript_text.anchor(chat.max_scroll - chat.from_end))
@@ -643,6 +659,11 @@ impl App {
         let error = match kind {
             Some(std::io::ErrorKind::NotFound) => t!("agent-not-installed").to_owned(),
             Some(std::io::ErrorKind::InvalidData) => t!("agent-protocol-error").to_owned(),
+            None | Some(std::io::ErrorKind::BrokenPipe)
+                if self.agent.initialize_deadline.is_some() =>
+            {
+                t!("agent-startup-exited").to_owned()
+            }
             Some(kind) => t!("agent-process-error", detail = kind.to_string()),
             None => t!("agent-disconnected").to_owned(),
         };
@@ -656,6 +677,7 @@ impl App {
     pub(super) fn disconnect_agent(&mut self, error: Option<String>) {
         self.cancel_agent_terminals(None);
         self.agent.process = None;
+        self.agent.initialize_deadline = None;
         self.agent.sessions.cancel_pending();
         if self.has_agent_menu(|target| {
             matches!(target, MenuTarget::AgentQuick | MenuTarget::AgentSlash)

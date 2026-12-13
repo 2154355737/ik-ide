@@ -4,7 +4,13 @@ use std::collections::HashSet;
 
 use super::*;
 
-pub(in crate::app::agent) const HISTORY_PAGE: u32 = 14;
+const HISTORY_PAGE: u32 = 14;
+
+pub(in crate::app::agent) fn is_history_response(message: &Json) -> bool {
+    // Client and server requests use independent ID sequences.
+    message.get("method").is_none()
+        && message.get("id").and_then(Json::as_number) == Some(f64::from(HISTORY_PAGE))
+}
 
 #[derive(Default)]
 pub(super) struct HistoryPages {
@@ -126,6 +132,47 @@ mod tests {
     fn respond(session: &mut Session, result: &str) {
         let message = Json::parse(&format!(r#"{{"id":14,"result":{result}}}"#)).unwrap();
         assert!(session.receive(Path::new("here"), &message).1);
+    }
+
+    #[test]
+    fn history_page_and_server_request_can_share_id() {
+        let root = Path::new("here");
+        for (method, params, progress) in [
+            (
+                "item/commandExecution/requestApproval",
+                r#"{"threadId":"known","turnId":"known","command":"cargo test","cwd":"here"}"#,
+                Progress::Approval,
+            ),
+            (
+                "item/tool/requestUserInput",
+                r#"{"threadId":"known","turnId":"known","itemId":"question","questions":[{"id":"mode","header":"Mode","question":"Which mode?","options":null}]}"#,
+                Progress::UserInput,
+            ),
+        ] {
+            let mut session = session();
+            session.begin_test_turn_in("live question", "known");
+            let page = session.history_request(false).unwrap();
+            let id = page.get("id").unwrap();
+            let request = obj([
+                ("id", id.clone()),
+                ("method", s(method)),
+                ("params", Json::parse(params).unwrap()),
+            ]);
+            let (outgoing, changed, error) = session.receive(root, &request);
+            assert!(
+                changed && error.is_none() && outgoing.is_empty(),
+                "{method}: {error:?}"
+            );
+            assert_eq!(session.progress(), Some(progress));
+            assert!(session.loading_history());
+
+            let result = Json::parse(r#"{"data":[{"id":"older","items":[{"type":"agentMessage","id":"reply","text":"previous reply"}]}],"nextCursor":null}"#).unwrap();
+            let response = obj([("id", id.clone()), ("result", result)]);
+            assert!(session.receive(root, &response).1);
+            assert!(!session.loading_history());
+            assert_eq!(session.history.front().unwrap().text, "previous reply");
+            assert_eq!(session.progress(), Some(progress));
+        }
     }
 
     #[test]
