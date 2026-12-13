@@ -56,7 +56,7 @@ Chat shows command progress and keeps the output and exit code available after t
 
 **Manage sessions**, next to **New chat**, lists saved Codex sessions for the current folder. Open a session to continue it, or use **Archive** to move it to **Archived**. **Restore** moves it back without deleting the conversation.
 
-Choose a model and permission mode below the input before sending. **Workspace** allows workspace writes and asks before escalation; **Read only** does not allow escalation. Approval cards stay in the conversation, and completed turns fold their operations into an expandable summary. Drag the dock’s left edge to resize, or double-click it to restore the default width.
+Choose a model and permission mode below the input before sending. **Workspace** allows workspace writes and asks before escalation; **Read only** does not allow escalation. Approval cards stay in the conversation, and completed turns fold their operations into an expandable summary. Drag the dock’s left edge to resize, or double-click it to restore the default width. The panel remembers its open state, width, and right-docked or maximized layout when you next open a local project.
 
 ## Command Line
 

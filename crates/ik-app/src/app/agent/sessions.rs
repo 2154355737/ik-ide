@@ -42,7 +42,7 @@ pub(crate) struct Sessions {
 
 type Draft = (
     TextField,
-    Option<(String, String)>,
+    Vec<(String, String)>,
     Vec<images::Attachment>,
     Vec<(String, String)>,
 );
@@ -1032,10 +1032,11 @@ impl App {
         };
         if let Some(thread) = tabs.tab(key).and_then(|tab| tab.thread.clone()) {
             tabs.threads.remove(&thread);
-            if !chat.draft.text().is_empty() || chat.context.is_some() || !chat.images.is_empty() {
+            if !chat.draft.text().is_empty() || !chat.context.is_empty() || !chat.images.is_empty()
+            {
                 let draft = (
                     std::mem::take(&mut chat.draft),
-                    chat.context.take(),
+                    std::mem::take(&mut chat.context),
                     std::mem::take(&mut chat.images),
                     std::mem::take(&mut chat.references),
                 );

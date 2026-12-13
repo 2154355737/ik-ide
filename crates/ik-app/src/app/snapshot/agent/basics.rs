@@ -243,9 +243,9 @@ fn selection_is_explicit_and_does_not_follow_a_different_project() {
     app.config.agent_enabled = Some(true);
     app.editor.active_mut().unwrap().selection = ik_core::Selection::new(0, 2);
     assert!(app.run_action(Action::ToggleAgent));
-    assert!(app.agent.chat.context.is_none());
+    assert!(app.agent.chat.context.is_empty());
     assert!(app.run_action(Action::AttachToAgent));
-    assert_eq!(app.agent.chat.context.as_ref().unwrap().1, "fn");
+    assert_eq!(app.agent.chat.context.first().unwrap().1, "fn");
     app.agent
         .chat
         .session
@@ -257,7 +257,7 @@ fn selection_is_explicit_and_does_not_follow_a_different_project() {
     shoot_if_asked(&mut app, "codex-agent-selection-dark");
     app.open_path(&sample_folder("codex-other-project"));
     paint(&mut app);
-    assert!(app.agent.chat.context.is_none());
+    assert!(app.agent.chat.context.is_empty());
     assert!(app.agent.chat.draft.text().is_empty());
     assert!(app.agent.chat.session.history.is_empty());
 }
@@ -858,7 +858,7 @@ fn composer_keeps_controls_and_transcript_separate_at_the_minimum_size() {
     let mut app = app_with(&dir.join("a.txt"), true);
     app.config.agent_enabled = Some(true);
     assert!(app.run_action(Action::ToggleAgent));
-    app.agent.chat.context = Some(("a.txt".into(), "fn".into()));
+    app.agent.chat.context = vec![("a.txt".into(), "fn".into())];
     app.layout.agent = Rect::new(10.0, 20.0, 244.0, 210.0 + crate::theme::TOP_BAR);
     let parts = app.agent_parts().unwrap();
     assert!(parts.history.h >= 24.0);

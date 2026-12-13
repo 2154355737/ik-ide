@@ -92,10 +92,10 @@ impl Chat {
 
     pub(super) fn prompt_text(&self) -> (String, String) {
         let text = self.draft_message();
-        let mut prompt = self.context.as_ref().map_or_else(
-            || text.clone(),
-            |(file, selection)| format!("{text}\n\nContext: {file}\n{selection}"),
-        );
+        let mut prompt = text.clone();
+        for (file, selection) in &self.context {
+            prompt.push_str(&format!("\n\nContext: {file}\n{selection}"));
+        }
         for (name, path) in &self.references {
             let token = format!("${name}");
             if reference_ranges(&text, &token).next().is_some() {
@@ -244,7 +244,7 @@ impl App {
                 self.agent.chat.draft = TextField::multiline();
                 self.agent.chat.images.clear();
                 self.agent.chat.references.clear();
-                self.agent.chat.context = None;
+                self.agent.chat.context.clear();
                 self.agent.chat.queue_scroll = f32::MAX;
                 self.request_redraw();
             } else {
@@ -567,7 +567,7 @@ impl App {
             chat.draft = TextField::multiline();
             chat.images.clear();
             chat.references.clear();
-            chat.context = None;
+            chat.context.clear();
         }
         let approval_after = chat.session.approval().map(|a| a.key);
         let user_input_after = chat.session.user_input().map(|form| form.key);

@@ -84,6 +84,17 @@ impl App {
     }
 
     pub(super) fn focus_agent(&mut self, mut control: Control) {
+        if let Control::Context(index) = control
+            && let Some(parts) = self.agent_parts()
+            && let Some((_, chip)) = parts.context_chips.get(index)
+        {
+            let top = chip.y - parts.contexts.y;
+            let bottom = chip.bottom() - parts.contexts.bottom();
+            self.agent.chat.context_scroll =
+                (self.agent.chat.context_scroll.min(parts.context_max_scroll)
+                    + if top < 0.0 { top } else { bottom.max(0.0) })
+                .max(0.0);
+        }
         if let Control::Image(index) | Control::RemoveImage(index) = control
             && let Some(parts) = self.agent_parts()
         {
@@ -293,8 +304,15 @@ impl App {
             .chain(transcript.iter().copied())
             .chain(parts.controls.iter().copied().filter(|(control, _)| {
                 !control.in_chat_bar()
-                    && !matches!(control, Control::Image(_) | Control::RemoveImage(_))
+                    && !matches!(
+                        control,
+                        Control::Context(_) | Control::Image(_) | Control::RemoveImage(_)
+                    )
             }))
+            .chain(
+                (0..self.agent.chat.context.len())
+                    .map(|index| (Control::Context(index), parts.contexts)),
+            )
             .chain((0..self.agent.chat.images.len()).flat_map(|index| {
                 [
                     (Control::Image(index), parts.images),
@@ -343,7 +361,7 @@ impl App {
                     | Control::Quick
                     | Control::Model
                     | Control::Permission
-                    | Control::Context
+                    | Control::Context(_)
                     | Control::RestoreDraft(_)
                     | Control::Allow(_)
                     | Control::Deny(_)
@@ -449,7 +467,9 @@ impl App {
             Control::New => !sessions.blocks_chat(),
             Control::Model | Control::Permission => can_edit,
             Control::Quick => !sessions.blocks_chat(),
-            Control::Context => !self.agent.chat.session.waiting(),
+            Control::Context(index) => {
+                !self.agent.chat.session.waiting() && index < self.agent.chat.context.len()
+            }
             Control::FilePreview(key, index) => self.agent_file_change(key, index).is_some(),
             Control::FileDiff(key, index) => self
                 .agent_file_change(key, index)
@@ -461,7 +481,7 @@ impl App {
                 !self.agent.chat.session.busy()
                     && self.agent.chat.draft.text().is_empty()
                     && self.agent.chat.images.is_empty()
-                    && self.agent.chat.context.is_none()
+                    && self.agent.chat.context.is_empty()
             }
             Control::Allow(key) | Control::Deny(key) => {
                 self.agent
@@ -714,8 +734,10 @@ impl App {
             | Control::SessionMore => self.press_agent_session(control),
             Control::New => self.open_agent_menu(Control::New),
             Control::Plan => self.agent.chat.session.toggle_plan(),
-            Control::Context if !self.agent.chat.session.waiting() => {
-                self.agent.chat.context = None;
+            Control::Context(index) if !self.agent.chat.session.waiting() => {
+                if index < self.agent.chat.context.len() {
+                    self.agent.chat.context.remove(index);
+                }
                 self.focus_agent(Control::Input);
             }
             Control::HistoryImage(index) => {
@@ -874,7 +896,7 @@ impl App {
                     }
                 }
             }
-            Control::Context | Control::Transcript | Control::Bubble(_) | Control::Voice => {}
+            Control::Context(_) | Control::Transcript | Control::Bubble(_) | Control::Voice => {}
         }
         self.request_redraw();
     }
@@ -939,6 +961,10 @@ impl App {
             let max = (self.agent.chat.session.queue.len() as f32 * 44.0 - parts.queue.h).max(0.0);
             self.agent.chat.queue_scroll =
                 (self.agent.chat.queue_scroll.min(max) - dy).clamp(0.0, max);
+        } else if parts.contexts.contains(x, y) {
+            let max = parts.context_max_scroll;
+            self.agent.chat.context_scroll =
+                (self.agent.chat.context_scroll.min(max) - dy).clamp(0.0, max);
         } else if parts.images.contains(x, y) {
             let max = (images::height(parts.images.w, self.agent.chat.images.len())
                 - parts.images.h)

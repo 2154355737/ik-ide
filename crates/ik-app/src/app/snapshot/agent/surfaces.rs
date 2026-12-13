@@ -95,7 +95,7 @@ fn codex_menu_captures_the_target_selection_and_preserves_the_existing_draft() {
     app.open_path(&dir.join("Cargo.toml"));
     let rpc = app.agent.capture_rpc();
     app.run_menu_command(MenuCommand::Codex(Intent::Explain));
-    let (name, context) = app.agent.chat.context.as_ref().unwrap();
+    let (name, context) = app.agent.chat.context.first().unwrap();
     assert_eq!(name, "a.txt");
     assert!(context.ends_with("\nfn"));
     assert!(
@@ -129,7 +129,7 @@ fn codex_menu_attaches_the_clicked_file_and_multiselected_paths() {
     let first = app.editor.active().unwrap().id;
     app.open_path(&dir.join("src/main.rs"));
     invoke(&mut app, MenuTarget::Tab(first), Intent::Add);
-    assert_eq!(app.agent.chat.context.as_ref().unwrap().0, "a.txt");
+    assert_eq!(app.agent.chat.context.first().unwrap().0, "a.txt");
     app.editor
         .workspace
         .as_mut()
@@ -140,9 +140,20 @@ fn codex_menu_attaches_the_clicked_file_and_multiselected_paths() {
         MenuTarget::Tree(Some(dir.join("src"))),
         Intent::Review,
     );
-    let context = &app.agent.chat.context.as_ref().unwrap().1;
-    assert!(context.contains("Path: a.txt"));
-    assert!(context.contains("Path: src"));
+    assert!(
+        app.agent
+            .chat
+            .context
+            .iter()
+            .any(|(_, text)| text.contains("Path: a.txt"))
+    );
+    assert!(
+        app.agent
+            .chat
+            .context
+            .iter()
+            .any(|(_, text)| text.contains("Path: src"))
+    );
     assert!(
         app.agent
             .chat
@@ -163,13 +174,13 @@ fn codex_context_cannot_leak_into_another_chat_or_project() {
     let context = app.codex_context(&target);
     new_local_chat(&mut app);
     app.run_codex_intent(Intent::Fix, context);
-    assert!(app.agent.chat.context.is_none());
+    assert!(app.agent.chat.context.is_empty());
     assert!(app.agent.chat.draft.text().is_empty());
 
     let context = app.codex_context(&target);
     app.open_path(&sample_folder("codex-stale-other-project"));
     app.run_codex_intent(Intent::Fix, context);
-    assert!(app.agent.chat.context.is_none());
+    assert!(app.agent.chat.context.is_empty());
     assert!(app.agent.chat.draft.text().is_empty());
 }
 
@@ -185,7 +196,7 @@ fn codex_context_expires_even_when_the_same_project_and_tab_are_reopened() {
     app.open_path(&dir);
     assert_eq!(app.agent.sessions.active_tab(), tab);
     app.run_codex_intent(Intent::Fix, context);
-    assert!(app.agent.chat.context.is_none());
+    assert!(app.agent.chat.context.is_empty());
     assert!(app.agent.chat.draft.text().is_empty());
 }
 
@@ -209,26 +220,26 @@ fn codex_git_menus_capture_revisions_and_repository_instead_of_the_current_file(
     app.open_context_menu(MenuTarget::LogFile(0, dir.join("a.txt")), (40.0, 80.0));
     app.log_view_mut().unwrap().compare.as_mut().unwrap().to = "changed-later".into();
     app.run_menu_command(MenuCommand::Codex(Intent::Review));
-    let context = &app.agent.chat.context.as_ref().unwrap().1;
+    let context = &app.agent.chat.context.first().unwrap().1;
     assert!(context.contains("before-revision -> after-revision"));
     assert!(!context.contains("changed-later"));
 
-    app.agent.chat.context = None;
+    app.agent.chat.context.clear();
     invoke(
         &mut app,
         MenuTarget::LogCommits(vec!["first-commit".into(), "second-commit".into()]),
         Intent::Explain,
     );
-    let context = &app.agent.chat.context.as_ref().unwrap().1;
+    let context = &app.agent.chat.context.first().unwrap().1;
     assert!(context.contains("first-commit") && context.contains("second-commit"));
 
-    app.agent.chat.context = None;
+    app.agent.chat.context.clear();
     invoke(&mut app, MenuTarget::CommitMore, Intent::Review);
     assert!(
         app.agent
             .chat
             .context
-            .as_ref()
+            .first()
             .unwrap()
             .1
             .contains("staged and unstaged")
@@ -248,7 +259,7 @@ fn codex_context_respects_unsaved_buffers_limits_and_remote_paths() {
         app.agent
             .chat
             .context
-            .as_ref()
+            .first()
             .unwrap()
             .1
             .contains("Unsaved buffer content")
@@ -319,7 +330,7 @@ fn codex_terminal_context_uses_the_clicked_command_and_rejects_remote_terminals(
     });
     app.terminal.tabs.push(tab);
     invoke(&mut app, MenuTarget::Terminal(71, Some(8)), Intent::Fix);
-    let context = &app.agent.chat.context.as_ref().unwrap().1;
+    let context = &app.agent.chat.context.first().unwrap().1;
     assert!(context.contains("cargo check"));
     assert!(context.contains("expected semicolon"));
     assert!(context.contains("Exit code: 101"));
@@ -344,7 +355,7 @@ fn codex_diff_context_keeps_both_versions() {
     let id = app.editor.active().unwrap().id;
     let context = app.codex_context(&MenuTarget::Diff(id, false));
     app.run_codex_intent(Intent::Review, context);
-    let text = &app.agent.chat.context.as_ref().unwrap().1;
+    let text = &app.agent.chat.context.first().unwrap().1;
     assert!(text.contains("old line"));
     assert!(text.contains("new line"));
     assert!(text.contains("Before") && text.contains("After"));
@@ -368,10 +379,10 @@ fn codex_markdown_block_and_selection_toolbar_keep_their_source() {
     let stamp = DocStamp::of(&app).unwrap();
     let context = app.codex_context(&MenuTarget::MarkdownBlock(Element::Block(1), stamp));
     app.run_codex_intent(Intent::Explain, context);
-    let text = &app.agent.chat.context.as_ref().unwrap().1;
+    let text = &app.agent.chat.context.first().unwrap().1;
     assert!(text.contains("Second paragraph."));
     assert!(!text.contains("First paragraph."));
-    app.agent.chat.context = None;
+    app.agent.chat.context.clear();
     app.editor.active_mut().unwrap().selection = ik_core::Selection::new(0, 5);
     app.offer_selection_toolbar();
     paint(&mut app);
@@ -387,7 +398,7 @@ fn codex_markdown_block_and_selection_toolbar_keep_their_source() {
         app.agent
             .chat
             .context
-            .as_ref()
+            .first()
             .unwrap()
             .1
             .ends_with("\nFirst"),

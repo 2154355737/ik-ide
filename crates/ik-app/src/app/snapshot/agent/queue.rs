@@ -20,13 +20,13 @@ fn queue_controls_preserve_drafts_context_and_stop_while_allowing_keyboard_steer
     let mut app = client("queue-controls");
     let rpc = app.agent.capture_rpc();
     app.agent.chat.session.begin_test_turn("first");
-    app.agent.chat.context = Some(("main.rs".into(), "fn main() {}".into()));
+    app.agent.chat.context = vec![("main.rs".into(), "fn main() {}".into())];
     app.agent.chat.draft.set_text("Use a blue background");
     app.press_agent(Control::Input);
     assert!(rpc.try_recv().is_err());
     assert_eq!(app.agent.chat.session.queue.len(), 1);
     assert!(app.agent.chat.draft.text().is_empty());
-    assert!(app.agent.chat.context.is_none());
+    assert!(app.agent.chat.context.is_empty());
     let key = app.agent.chat.session.queue[0].key;
     paint(&mut app);
     let parts = app.agent_parts().unwrap();

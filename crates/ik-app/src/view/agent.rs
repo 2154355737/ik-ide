@@ -73,6 +73,11 @@ pub(super) fn tip(app: &App, frame: &mut Frame<'_>, control: Control) -> Option<
             return Some((rect, title));
         }
         Control::ChatClose(_) => t!("agent-chat-close-tab"),
+        Control::Context(index) => {
+            let (name, _) = app.agent.chat.context.get(index)?;
+            let rect = parts()?.controls.iter().find(|(c, _)| *c == control)?.1;
+            return Some((rect, t!("agent-remove-selection", file = name.as_str())));
+        }
         Control::SessionArchive(index) => return sessions::action_tip(app, index),
         Control::Quick => t!("agent-quick"),
         Control::Plan if app.agent.chat.session.plan_mode => t!("agent-plan-disable"),
@@ -426,6 +431,7 @@ pub(super) fn draw(app: &mut App, frame: &mut Frame<'_>) {
         }
     }
     attachments::draw(app, frame, parts.images);
+    attachments::draw_contexts(app, frame, &parts);
     if let Some(parts) = manager {
         app.agent.welcome_motion = None;
         sessions::draw(app, frame, &parts);
@@ -583,17 +589,7 @@ pub(super) fn draw(app: &mut App, frame: &mut Frame<'_>) {
                 None,
             ),
             Control::Usage => (Cow::Borrowed(""), None, true, None),
-            Control::Context => {
-                let Some((name, _)) = &app.agent.chat.context else {
-                    continue;
-                };
-                (
-                    Cow::Owned(t!("agent-remove-selection", file = name.as_str())),
-                    None,
-                    !app.agent.chat.session.waiting(),
-                    None,
-                )
-            }
+            Control::Context(_) => continue,
             Control::Input => continue,
             Control::Send if progress.is_some() => (
                 Cow::Borrowed(""),
@@ -706,17 +702,16 @@ pub(super) fn draw(app: &mut App, frame: &mut Frame<'_>) {
                 icons::stroke(frame, icon, center(rect), color, rect);
             }
         } else {
-            let chip = control == Control::Context;
             let selected = control == Control::Plan && app.agent.chat.session.plan_mode;
-            draw_button(frame, &p, rect, card, active && hovered, chip || selected);
-            let x = if chip || chooser {
+            draw_button(frame, &p, rect, card, active && hovered, selected);
+            let x = if chooser {
                 rect.x + 8.0
             } else {
                 rect.x + (rect.w - frame.measure(Font::ui(app.fonts.ui), &text)) / 2.0
             };
             let color = if active && selected {
                 p.accent
-            } else if active && (hovered || focused || chip) {
+            } else if active && (hovered || focused) {
                 p.text
             } else if active {
                 p.text_muted

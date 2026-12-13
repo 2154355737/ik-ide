@@ -2,6 +2,7 @@
 
 pub(crate) mod cache;
 pub(crate) mod citations;
+pub(crate) mod context;
 pub(crate) mod images;
 mod interaction;
 mod layout;
@@ -67,7 +68,7 @@ pub(crate) enum Control {
     SessionOpen(usize),
     SessionArchive(usize),
     SessionMore,
-    Context,
+    Context(usize),
     Image(usize),
     HistoryImage(usize),
     ActivityImage(u64),
@@ -122,6 +123,9 @@ pub(crate) struct Parts {
     pub(crate) composer: Rect,
     pub(crate) input: Rect,
     pub(crate) images: Rect,
+    pub(crate) contexts: Rect,
+    pub(crate) context_chips: Vec<(String, Rect)>,
+    pub(crate) context_max_scroll: f32,
     pub(crate) queue: Rect,
     pub(crate) controls: Vec<(Control, Rect)>,
 }
@@ -192,7 +196,8 @@ pub(crate) struct Chat {
     image_scroll: f32,
     pub(crate) queue_scroll: f32,
     pending_images: usize,
-    pub(crate) context: Option<(String, String)>,
+    pub(crate) context: Vec<(String, String)>,
+    context_scroll: f32,
     pub(super) references: Vec<(String, String)>,
     /// 离会话末尾的距离。新回复到达时只在用户原本位于末尾时跟随。
     pub(crate) from_end: f32,
@@ -234,7 +239,8 @@ impl Default for Chat {
             image_scroll: 0.0,
             queue_scroll: 0.0,
             pending_images: 0,
-            context: None,
+            context: Vec::new(),
+            context_scroll: 0.0,
             references: Vec::new(),
             from_end: 0.0,
             max_scroll: 0.0,
@@ -448,11 +454,25 @@ impl App {
             .and_then(|p| p.strip_prefix(self.agent_chat_root()?).ok())
             .map(|p| p.to_string_lossy().into_owned())
             .unwrap_or_default();
+        let attachment = (name, text);
+        if !self.agent.chat.context.contains(&attachment) {
+            let size = self
+                .agent
+                .chat
+                .context
+                .iter()
+                .map(|(name, text)| name.len() + text.len() + 12)
+                .sum::<usize>();
+            if size + attachment.0.len() + attachment.1.len() + 12 > 16 * 1024 {
+                self.notify_agent_error(t!("agent-selection-too-large"));
+                return;
+            }
+            self.agent.chat.context.push(attachment);
+        }
         if !self.agent.open {
             self.toggle_agent();
         }
         self.agent.sessions.open = false;
-        self.agent.chat.context = Some((name, text));
         self.focus_agent(Control::Input);
         self.request_redraw();
     }

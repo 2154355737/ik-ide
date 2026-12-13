@@ -5,7 +5,7 @@ use cpui_render::{Font, Rect};
 use crate::app::{App, Drag, Focus, Hover};
 use crate::theme::{ISLAND_GAP, TOP_BAR};
 
-use super::{AGENT_GAP, CHAT_ROW, Chat, Control, Parts, images};
+use super::{AGENT_GAP, CHAT_ROW, Chat, Control, Parts, context, images};
 
 const MIN_AGENT_WIDTH: f32 = 320.0;
 const MAX_AGENT_WIDTH: f32 = 720.0;
@@ -20,9 +20,8 @@ pub(crate) const USAGE_PAD: f32 = crate::app::POPUP_PAD;
 const COMPOSER_POPUP_GAP: f32 = 6.0;
 
 impl Parts {
-    fn new(card: Rect, local: bool, chat: &Chat) -> Self {
+    fn new(card: Rect, local: bool, chat: &Chat, measure: impl FnMut(&str) -> f32) -> Self {
         use Control::*;
-        let context = chat.context.is_some();
         let images = chat.images.len();
         let status_h = if local && chat.session.waiting_for_terminal() {
             TERMINAL_STATUS_HEIGHT
@@ -55,6 +54,19 @@ impl Parts {
         let footer = card.bottom() - 14.0;
         let footer_y = footer - 8.0 - button_h;
         let body = inner.inset(8.0, 0.0);
+        let mut context_chips = context::chips(&chat.context, (body.w - 8.0).max(0.0), measure);
+        let context_height = if local {
+            context::height(&context_chips)
+                .min(3.0 * (context::HEIGHT + context::GAP) - context::GAP)
+                .min((card.h - TOP_BAR - CHAT_ROW - 170.0).max(0.0))
+        } else {
+            0.0
+        };
+        let context_space = if context_height > 0.0 {
+            context_height + context::GAP
+        } else {
+            0.0
+        };
         let send = Rect::new(body.right() - button_h, footer_y, button_h, button_h);
         let voice = Rect::new(send.x - button_h - AGENT_GAP, footer_y, button_h, button_h);
         let show_plan = local && chat.session.can_choose_plan() && !chat.busy();
@@ -87,14 +99,9 @@ impl Parts {
             .min(184.0)
             .min((card.h - TOP_BAR - CHAT_ROW - 150.0).max(0.0));
         // Grow only while space remains for the transcript (including an attached question).
-        let available = (card.h
-            - TOP_BAR
-            - CHAT_ROW
-            - 108.0
-            - image_height
-            - status_h
-            - if context { 29.0 } else { 0.0 })
-        .max(line_h);
+        let available =
+            (card.h - TOP_BAR - CHAT_ROW - 108.0 - image_height - status_h - context_space)
+                .max(line_h);
         let cap = (available / line_h).floor().min(6.0);
         let input_h = line_h * (chat.input_lines as f32).clamp(1.0, cap);
         let input = Rect::new(
@@ -103,13 +110,19 @@ impl Parts {
             body.w - 4.0,
             input_h,
         );
-        let attachment = if local && context {
-            Rect::new(body.x, input.y - 29.0, body.w, 26.0)
+        let contexts = if context_height > 0.0 {
+            Rect::new(body.x, input.y - context_space, body.w, context_height)
         } else {
             Rect::default()
         };
-        let content_top = if attachment.w > 0.0 {
-            attachment.y
+        let context_max_scroll = (context::height(&context_chips) - contexts.h).max(0.0);
+        let scroll = chat.context_scroll.min(context_max_scroll);
+        for (_, rect) in &mut context_chips {
+            rect.x += contexts.x;
+            rect.y += contexts.y - scroll;
+        }
+        let content_top = if contexts.w > 0.0 {
+            contexts.y
         } else {
             input.y
         };
@@ -170,12 +183,14 @@ impl Parts {
             composer,
             input: if local { input } else { Rect::default() },
             images: images_area,
+            contexts,
+            context_chips,
+            context_max_scroll,
             queue,
             controls: vec![
                 (Maximize, maximize),
                 (New, if local { new } else { Rect::default() }),
                 (if local { Sessions } else { Close }, close),
-                (Context, attachment),
                 (Input, if local { input } else { Rect::default() }),
                 (Quick, if local { quick } else { Rect::default() }),
                 (Model, if local { model } else { Rect::default() }),
@@ -189,6 +204,12 @@ impl Parts {
                 (Send, if local { send } else { Rect::default() }),
             ],
         };
+        for (index, (_, rect)) in parts.context_chips.iter().enumerate() {
+            let remove = context::remove(*rect).intersect(contexts);
+            if remove.w > 0.0 && remove.h > 0.0 {
+                parts.controls.push((Context(index), remove));
+            }
+        }
         if local && queue.h > 0.0 {
             let max = (chat.session.queue.len() as f32 * 44.0 - queue.h).max(0.0);
             let scroll = (chat.queue_scroll.min(max) / 44.0).round() * 44.0;
@@ -242,6 +263,7 @@ impl App {
                 self.layout.agent,
                 self.agent_root().is_some(),
                 &self.agent.chat,
+                |text| measure(Font::ui(self.fonts.ui_small), text),
             );
             if self.agent_outline_enabled() {
                 let width =
@@ -264,6 +286,8 @@ impl App {
                 parts.composer = Rect::default();
                 parts.input = Rect::default();
                 parts.images = Rect::default();
+                parts.contexts = Rect::default();
+                parts.context_chips.clear();
                 parts.queue = Rect::default();
                 for (control, rect) in &mut parts.controls {
                     if !control.in_chat_bar() {
