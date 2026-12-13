@@ -32,6 +32,12 @@ function optionalApi(path) {
   }
 }
 
+export function resolveTagSha(repo, tag, api = optionalApi) {
+  // ref 接口对不存在的标签返回 404；commits 接口则返回 422，不能直接用来探测存在性。
+  if (!api(`repos/${repo}/git/ref/tags/${encodeURIComponent(tag)}`)) return undefined;
+  return api(`repos/${repo}/commits/${encodeURIComponent(`refs/tags/${tag}`)}`).sha;
+}
+
 function main() {
   const repo = process.env.GH_REPO;
   const sha = process.env.EXPECTED_SHA;
@@ -48,10 +54,10 @@ function main() {
   const mainHead = JSON.parse(gh(["api", `repos/${repo}/git/ref/heads/main`])).object.sha;
   if (mainHead !== sha) { console.log("main 已更新，跳过过期提交。"); return; }
   const tag = `v${workspaceVersion()}`;
-  const commit = optionalApi(`repos/${repo}/commits/${encodeURIComponent(`refs/tags/${tag}`)}`);
+  const tagSha = resolveTagSha(repo, tag);
   const release = optionalApi(`repos/${repo}/releases/tags/${encodeURIComponent(tag)}`);
   const releases = JSON.parse(gh(["api", `repos/${repo}/actions/workflows/ik-release.yml/runs?head_sha=${sha}&per_page=100`])).workflow_runs;
-  const decision = releaseDecision({ sha, tagSha: commit?.sha, published: release && !release.draft,
+  const decision = releaseDecision({ sha, tagSha, published: release && !release.draft,
     running: releases.some((run) => run.status !== "completed") });
   if (decision === "skip") { console.log(`${tag} 已发布或正在发布。`); return; }
   if (decision === "create-and-dispatch") {
