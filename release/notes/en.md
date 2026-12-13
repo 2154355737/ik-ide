@@ -1,5 +1,6 @@
 ## 0.01.1 · 2026-12-13
 
+- ik-ide is independently maintained by Ki, preserving Chenyme and DEEIX AI attribution and the GPLv3 license.
 - Pass signing secrets explicitly to reusable release workflows.
 - Keep the original v0.01 tag unchanged and retry the six-platform packages as a patch release.
 
