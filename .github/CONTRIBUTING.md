@@ -84,26 +84,13 @@ include the results in the pull request.
 - Write comments in a formal, neutral style, wrapped at 100 columns. Describe what the code does and
   why, not how it changed over time.
 
-## Commit Messages
+## 提交信息
 
-Write every commit subject, and every pull request title, in the form `type: subject`:
+提交标题、提交说明和 PR 标题使用简体中文；代码标识符及工具名称保留原文。
+标题简洁说明具体变更，正文按需说明原因、影响范围与验证结果，不填写未经验证的结论。
+可以使用 `feat: 增加编辑器缩略图`、`fix: 修复撤销后的光标位置` 等类型前缀，但不强制使用。
 
-- `type` is one of `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`,
-  `style`, or `test`, in lowercase, followed by a colon and one space. There is no scope in
-  parentheses.
-- `subject` describes the change in the imperative mood, in printable ASCII: English letters,
-  digits, spaces, and ASCII punctuation such as `,` `.` `;` `(` `)` `"`. Non-ASCII characters,
-  such as CJK text, full-width punctuation, or emoji, are rejected.
-- The body, if any, is free-form. Explain why the change is needed, and wrap it at 72 columns.
-
-Examples:
-
-- `feat: add a minimap to the editor`
-- `fix: keep the cursor column after undo`
-- `perf: reuse glyph caches across frames, halving redraw time`
-- `docs: explain the release workflow`
-
-Use the same format for the pull request title. PRs target `main` and must pass CI.
+PR 以 `main` 为目标分支，必须通过 CI，并由仓库所有者合并。
 
 ## License
 
