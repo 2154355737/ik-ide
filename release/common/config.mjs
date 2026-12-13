@@ -17,7 +17,7 @@ export function msiVersion(version) {
   return `${numeric}.${revision}`;
 }
 
-// The project must provide its own HTTPS update host. There is no upstream fallback.
+// 更新由独立仓库的 Releases 或自己的 HTTPS 主机提供，禁止回退到原项目。
 export const channelOf = (version) => versionParts(version).prerelease ? "beta" : "stable";
 export function channelBase(version) {
   const value = process.env.IK_IDE_UPDATE_BASE_URL;
@@ -31,6 +31,9 @@ export function channelBase(version) {
     throw new Error("IK_IDE_UPDATE_BASE_URL must not point to the original project");
   }
   const base = url.href.replace(/\/+$/, "");
+  if (host === "github.com" && /^\/[^/]+\/[^/]+\/releases\/?$/.test(url.pathname)) {
+    return `${base}/download/updates-${channelOf(version)}`;
+  }
   return channelOf(version) === "beta" ? `${base}/beta` : base;
 }
 

@@ -1,149 +1,73 @@
-# Ik checks and releases
+# 检查、测试与自动发布
 
-The release workflows are disabled by default. In this repository, set
-`IK_IDE_RELEASES_ENABLED=true` and `IK_IDE_UPDATE_BASE_URL` to your own HTTPS update directory.
-Use ik-ide signing keys; do not reuse the upstream service or signing credentials.
+本仓库独立维护，不同步、不合并、不向原项目推送。`LICENSE`、`NOTICE` 和源代码中的原作者署名保留。
 
-Changes to `main` run **Ik · Check** and **Ik · Test**; they never create a tag or release.
-**Ik · Release** builds from an explicit `v<version>` tag in this repository, runs the tests,
-and assembles a draft GitHub Release. Review and publish the draft manually. No workflow pulls
-changes from or publishes to the original repository.
+## 自动流程
 
-## Layout
+1. 推送到 `main` 或提交 PR 时，自动检查格式、版本、发行说明、Clippy 和文档，并在 Windows、macOS、Linux 上运行整个 workspace 的测试。
+2. `main` 的同一提交通过检查和三平台测试后，`Ik · 自动发布` 读取 `VERSION`，创建 `v<版本>` 标签并显式启动 `Ik · Release`。
+3. 发布流程再次执行质量门禁，构建并验证六种目标的安装包与远程服务器，汇总 SHA-256 校验和。
+4. 所有产物齐全后自动上传草稿、更新独立的签名更新通道，并公开正式发行版，无需人工发布草稿。
 
-| Path | Contents |
+发布过的版本不会被覆盖。日常提交不必改版本；准备新版本时，同步修改 `VERSION`、Cargo 版本和 `release/notes/{zh-cn,en}.md`。使用 `node release/common/version.mjs --check` 检查一致性。已有标签指向不同提交且尚未发布时会拒绝继续，避免悄悄移动标签。
+
+可以在 Actions 中选择已有版本标签手动运行 `Ik · Release`，重试失败的发布。普通 PR 不会获得签名密钥，也不会创建标签或发行版。自动入口仅接受本仓库 `main` 的 push 检查结果，并核对提交 SHA；不同提交的成功记录不能混用。
+
+## 仓库设置
+
+| 设置 | 内容 |
 | --- | --- |
-| `.github/workflows/ik-check.yml` | Formatting, version and UTC build metadata, Clippy and docs |
-| `.github/workflows/ik-test.yml` | Windows, macOS and Linux workspace tests; Windows ConPTY and SSH smoke tests |
-| `.github/workflows/ik-release.yml` | Entry point: validate the tag, test, build six targets, and prepare the draft |
-| `.github/workflows/ik-release-arch-repo.yml` | Optionally stages the signed Arch repository after a stable release is published |
-| `.github/workflows/ik-release-{prepare,macos,linux,windows}.yml` | Reusable jobs called by `ik-release.yml` |
-| `.github/actions/build-setup/` | Shared source check and toolchain setup; pins the release Rust version |
-| `release/macos/` | `package.sh` (app, dmg, appcast), `verify.sh`, and Apple signing setup |
-| `release/linux/` | `package.sh` (AppImage and deb), the glibc baseline (`baseline.*`), pinned packaging tools, desktop entry and AppRun |
-| `release/linux/arch/` | Arch package recipe, repository staging and installer template |
-| `release/windows/` | `package.ps1` (NSIS, MSI, portable zip), `sign.ps1`, `verify.ps1`, installer templates |
-| `release/common/` | Shared by all platforms: version, build config, update signing, remote servers, asset staging, publication |
+| 仓库变量 `IK_IDE_RELEASES_ENABLED` | `true` |
+| 仓库变量 `IK_IDE_UPDATE_BASE_URL` | `https://github.com/<owner>/<repo>/releases` |
+| `release` 环境 Secret `IK_IDE_UPDATE_PRIVATE_KEY` | 本项目独立生成的 32 字节 Ed25519 seed，以 Base64 保存 |
 
-## Version and source
+`release` 环境仅允许 `v*` 标签部署，不配置人工审核才能实现全自动发布。密钥不进入仓库、构建产物或日志，跨版本必须保持稳定；更换密钥需要另外设计已安装客户端的信任迁移。
 
-`VERSION` is the public label used by About, `ik-ide --version`, Git tags and release assets.
-The first label is `0.01`; tools that require a three-part version (Cargo, Windows MSI and macOS
-bundle metadata) use its normalized form `0.1.0`.
+没有 Apple 或 Windows 商业签名凭据时，macOS 使用 ad-hoc 签名，Windows 安装包无 Authenticode 签名；系统可能提示来源未知。这不等同于签名更新失效：各平台更新包与更新清单仍使用独立 Ed25519 密钥签名。
 
-1. Update `VERSION`, `[workspace.package].version` in `Cargo.toml`, and both files in `release/notes/`.
-   Update the local packages in the lockfile with `cargo update --workspace`.
-2. Run `node release/common/version.mjs --check` and `cargo test --workspace --locked`.
-   Commit the changes and push them to this repository's `main`.
-3. Tag the checked commit (for example, `git tag -a v0.01 -m "Ik 0.01"`) and push that tag to this
-   repository. To retry manually, use `gh workflow run ik-release.yml --ref v0.01` here.
+可选的 `release` 环境 Secrets：
 
-The workflow rejects the wrong tag or source commit and verifies the tag again before uploading.
-It never creates or moves tags itself.
+- Apple 本地签名：`APPLE_CERTIFICATE`、`APPLE_CERTIFICATE_PASSWORD`、`APPLE_ID`、`APPLE_PASSWORD`。
+- Apple 外部签名服务：`SIGN_AND_NOTARIZE_SCRIPT_URL`、`SIGN_AND_NOTARIZE_BASE_URL`、`SIGN_AND_NOTARIZE_API_TOKEN`、`SIGN_AND_NOTARIZE_HELPER_URL`，必须完整配置。
+- Windows 签名：`WINDOWS_CERTIFICATE`、`WINDOWS_CERTIFICATE_PASSWORD`。
 
-## Signing configuration
+不使用原项目的服务地址、证书或签名密钥。公开分发和免登录自动更新需要公开仓库；私有仓库的下载需要 GitHub 访问权限。
 
-Store private values as **Secrets**
-of the `release` environment (**Settings → Environments → release**), not as repository Secrets,
-Variables or committed files. The environment admits only `v*` tags and needs a maintainer's
-approval, so a workflow changed on a branch cannot read the keys. Each release run waits for that
-approval before the platform builds start, and the Arch repository run waits again.
+## 安装包与更新
 
-| Secrets | Purpose |
+| 平台 | 目标 | 产物 |
+| --- | --- | --- |
+| macOS | Apple silicon、Intel | DMG |
+| Linux | x86_64、ARM64 | AppImage、deb、rpm，稳定数字版本另有 Arch 包 |
+| Windows | x86_64、ARM64 | NSIS、MSI、便携 ZIP |
+
+所有包附带终端辅助程序。六种远程服务器单独作为 Release 资产发布，SSH 使用时下载并校验 SHA-256。Linux 构建保持 glibc 2.28 基线；macOS 保持 macOS 11 基线。Windows 验证安装、卸载和更新路径；Linux 验证基线与容器安装；macOS 验证架构、最低系统版本和配置的签名。
+
+`updates-stable` 与 `updates-beta` 是自动维护的更新通道 Release，不是人工安装版本，且不会被设为最新正式发行版。通道保存旧版服务器和安装包，先上传新包、最后替换签名 appcast，避免清单指向尚未上传的文件。两个通道相互隔离。
+
+## 文件布局
+
+| 文件 | 用途 |
 | --- | --- |
-| `IK_IDE_UPDATE_PRIVATE_KEY` | Required: contents of a current Sparkle exported key file, base64 encoding a 32-byte Ed25519 seed |
-| `SIGN_AND_NOTARIZE_SCRIPT_URL`, `SIGN_AND_NOTARIZE_BASE_URL`, `SIGN_AND_NOTARIZE_API_TOKEN`, `SIGN_AND_NOTARIZE_HELPER_URL` | Optional external Apple signing provider; configure all four together |
-| `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_ID`, `APPLE_PASSWORD` | Optional local Apple Developer ID provider; certificate is a base64-encoded P12 |
-| `WINDOWS_CERTIFICATE`, `WINDOWS_CERTIFICATE_PASSWORD` | Optional Windows Authenticode provider; certificate is a base64-encoded PFX |
+| `.github/workflows/ik-check.yml` | 格式、版本、发布脚本测试、Clippy 与文档 |
+| `.github/workflows/ik-test.yml` | 三平台 workspace 测试、Windows ConPTY 与 SSH 冒烟测试 |
+| `.github/workflows/ik-auto-release.yml` | 同一提交门禁、创建标签、显式调度发布 |
+| `.github/workflows/ik-release.yml` | 测试、六目标构建、验证、自动发布与更新通道 |
+| `.github/workflows/ik-release-{prepare,macos,linux,windows}.yml` | 可复用构建任务 |
+| `.github/workflows/ik-release-arch-repo.yml` | 可选的 Arch 仓库签名 |
+| `release/common/` | 版本、签名、产物清单、校验和、发布与回归测试 |
 
-A complete external signing provider takes priority over local Apple credentials. Partial provider
-configuration fails; with no Apple provider, packages are ad-hoc signed. Without a Windows
-certificate, installers are unsigned. Updater signatures remain mandatory on every platform.
+Arch 仓库签名仍需独立配置 `IK_IDE_ARCH_REPO_ENABLED=true` 及 OpenPGP 密钥、口令、指纹；未配置时不执行。Arch 软件包本身不依赖这项可选设置。
 
-`IK_IDE_UPDATE_PRIVATE_KEY` is a **Sparkle seed** that signs every update package and appcast. Store
-it in the `release` environment; it is never shared with other projects. With the pinned Sparkle
-tools, generate a dedicated ik-ide key and export it using
-`generate_keys --account com.ki.ik-ide`, followed by
-`generate_keys --account com.ki.ik-ide -x <private-key-file>`. Use the exported file's contents as
-the Secret; do not commit it. Older 96-byte Sparkle exports are rejected.
-Keep this key across releases: an installed application trusts the public key embedded in its build.
+## 本地验证
 
-The build derives `IK_IDE_UPDATE_PUBLIC_KEY` from that seed and `IK_IDE_UPDATE_CHANNELS` from
-`IK_IDE_UPDATE_BASE_URL` and the version. A release build sets `IK_IDE_REPOSITORY` to its own
-repository for the About and Releases links.
+```text
+cargo fmt --all --check
+node --test release/common/*.test.mjs
+node release/common/version.mjs --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked --no-fail-fast
+cargo build --locked -p ik-ide -p ik-pty
+```
 
-## Artifacts and updates
-
-| Platform | Release filenames, prefixed with `ik-ide-<version>-` |
-| --- | --- |
-| macOS Apple silicon | `macos-arm64.dmg` |
-| macOS Intel | `macos-x64.dmg` |
-| Linux x86_64 | `linux-x64.AppImage`, `linux-x64.deb`, `linux-x64.rpm` |
-| Linux ARM64 | `linux-arm64.AppImage`, `linux-arm64.deb`, `linux-arm64.rpm` |
-| Windows x86_64 | `windows-x64-setup.exe`, `windows-x64.msi`, `windows-x64-portable.zip` |
-| Windows ARM64 | `windows-arm64-setup.exe`, `windows-arm64.msi`, `windows-arm64-portable.zip` |
-
-All packages include the terminal helper. They do not include the remote servers, the programs
-ik-ide uploads to an SSH host. The **Remote servers** jobs build them once for every host system, each
-build records their sizes and SHA-256 (`IK_IDE_REMOTE_SERVERS`, from `release/common/servers.mjs`),
-and they become six release assets of their own, `ik-ide-server-<version>-<system>`
-(`Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64`, `Windows-x86_64`,
-`Windows-aarch64`). When a host lacks the current server, the app looks for it in its install
-location (or `WINC_SERVER_DIR`, for a distribution that packages the servers itself), then in its
-cache, and otherwise downloads that one from the update channel and checks it against the record.
-macOS containers use the same final app and retain the
-macOS 11 minimum. Linux programs are compiled in a manylinux_2_28 image (`release/linux/baseline.sh`),
-so they need glibc 2.28 or newer whatever the runner has; `verify-baseline.sh` fails the build when
-a program needs a newer one, and the deb declares the same version. Each architecture is compiled
-and packaged on a runner of its own kind. The rpm wraps the same binaries in a Fedora container:
-rpmbuild derives the glibc requirement, and the window system libraries loaded at run time are
-required by soname, so it installs on Fedora 40 or newer, RHEL 8 or newer and openSUSE Tumbleweed;
-it is installed into AlmaLinux 8, which has glibc 2.28, as part of the build. Debian and RPM
-prerelease versions use `~` so the final release sorts after its betas.
-Stable numeric releases also include `ik-ide-<version>-1-x86_64.pkg.tar.zst` and
-`ik-ide-<version>-1-aarch64.pkg.tar.zst`, each built from the Linux binaries of its architecture.
-Arch Linux ARM has no official container image, so the aarch64 package is built and verified in
-one imported from its root filesystem, whose signature is checked against the fingerprint of its
-build system key. The Arch packages use pacman for updates.
-
-Each release also has six signed appcasts for the in-app updater: `appcast-macos-arm64.xml`,
-`appcast-macos-x86_64.xml`, `appcast-linux.xml` (x86_64), `appcast-linux-arm64.xml`,
-`appcast-windows.xml` (x86_64), and `appcast-windows-arm64.xml`. They list the dmg, the
-AppImage, and the NSIS and MSI installers, each with its EdDSA signature; the deb, the rpm and the
-portable zip are downloads only. Installs that cannot update themselves (deb, rpm, the Arch
-package, the portable zip) still read their platform's appcast and only notify: the update button
-opens the downloads page, or suggests `pacman -Syu` for the Arch package. `SHA256SUMS` covers the assets assembled before publication.
-
-### Update channel
-
-Serve stable files under `IK_IDE_UPDATE_BASE_URL` and prerelease files under
-`IK_IDE_UPDATE_BASE_URL/beta`. Deploy signed appcasts with the assets they list, and retain
-`ik-ide-server-<version>-<system>` for installed versions. The workflows create artifacts; they
-do not deploy them. The in-app update notes come from `release/notes/en.md` and
-`release/notes/zh-cn.md`. Prepend each release with a `## <version> · <date>` heading.
-
-Windows NSIS installations are per-user; MSI installations are per-machine and use the fixed
-UpgradeCode `4AB556DF-9EC2-58E4-8D10-96C0971339B4`. Keep the code stable across releases.
-The updater uses the `ik-ide-installation` marker to select and verify the correct installer.
-
-### Arch repository
-
-The signing workflow is also opt-in. Set the repository variable `IK_IDE_ARCH_REPO_ENABLED=true`
-and add `IK_IDE_ARCH_SIGNING_PRIVATE_KEY`, `IK_IDE_ARCH_SIGNING_PASSPHRASE`, and
-`IK_IDE_ARCH_SIGNING_FINGERPRINT` in the release environment,
-using an ik-ide-specific OpenPGP key. Deploy the signed archive under
-`IK_IDE_UPDATE_BASE_URL/arch`, uploading package files before publishing the indexes and matching
-signatures. The generated installer pins the independent URL and signing fingerprint.
-
-## Verification and publication
-
-Before uploading, macOS checks both container contents, architectures, minimum system versions,
-signatures and notarization where configured. Linux checks the newest glibc symbol the programs
-need, the AppImage for bundled Wayland libraries, inspects the deb, installs the rpm in clean
-containers, and installs the stable Arch packages in clean containers. Windows checks
-signatures and exercises NSIS/MSI installation and the update launcher using paths containing spaces.
-
-The single publication job requires all six verified target artifacts. It refuses missing,
-duplicate or unexpected assets, multiple drafts for the tag, and replacing an already published
-Release. Retrying a draft replaces the same expected asset names. Publishing remains a manual
-action after reviewing the draft, release notes and checksums.
+Windows 测试创建临时 Git 仓库，Git 的全局 `core.autocrlf` 应为 `false`；CI 在检出前显式设置。本地也可用临时 `GIT_CONFIG_GLOBAL` 文件隔离配置，而不修改用户的全局设置。

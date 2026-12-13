@@ -60,4 +60,7 @@ test("update channels need their own HTTPS host or repository", (t) => {
   process.env.IK_IDE_UPDATE_BASE_URL = "https://updates.example.org/ik/";
   assert.equal(channelBase("0.01"), "https://updates.example.org/ik");
   assert.equal(channelBase("0.02-beta.1"), "https://updates.example.org/ik/beta");
+  process.env.IK_IDE_UPDATE_BASE_URL = "https://github.com/2154355737/ik-ide/releases";
+  assert.equal(channelBase("0.01"), "https://github.com/2154355737/ik-ide/releases/download/updates-stable");
+  assert.equal(channelBase("0.02-beta.1"), "https://github.com/2154355737/ik-ide/releases/download/updates-beta");
 });

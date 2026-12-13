@@ -1,4 +1,4 @@
-// Assemble all verified targets, write SHA256SUMS, then upload once into one draft release.
+// 汇总全部已验证产物和 SHA256SUMS，先上传草稿，完整后自动公开发布。
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { appendFileSync, createReadStream, readdirSync, writeFileSync } from "node:fs";
@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 
 import { releaseAssets, releasePlatforms, requireFile } from "./collect-assets.mjs";
 import { serverAsset, serverSystems } from "./servers.mjs";
-import { channelOf } from "./config.mjs";
+import { channelBase, channelOf } from "./config.mjs";
 import { currentNotes, workspaceVersion } from "./version.mjs";
 
 // SHA256SUMS uses the GNU coreutils format (`sha256sum -c SHA256SUMS`; on Windows compare with
@@ -25,7 +25,7 @@ function hashFile(path) {
 }
 
 /** `<hex>  <name>` lines sorted by name; the checksums file never lists itself. */
-function formatChecksums(entries) {
+export function formatChecksums(entries) {
   const lines = entries
     .filter(({ name }) => name !== CHECKSUMS_FILE)
     .map(({ name, sha256 }) => {
@@ -42,7 +42,7 @@ function formatChecksums(entries) {
 }
 
 // Every platform's files and every remote server must be present, and nothing else.
-function releaseFiles({ version, tag, directory }) {
+export function releaseFiles({ version, tag, directory }) {
   if (tag !== `v${version}`) throw new Error(`Tag ${tag} does not match the VERSION file ${version}`);
   const files = [
     ...releasePlatforms.flatMap((platform) =>
@@ -57,14 +57,14 @@ function releaseFiles({ version, tag, directory }) {
   return files.sort();
 }
 
-async function assembleRelease(options) {
+export async function assembleRelease(options) {
   const files = releaseFiles(options);
   const entries = await Promise.all(files.map(async (name) => ({ name, sha256: await hashFile(join(options.directory, name)) })));
   writeFileSync(join(options.directory, CHECKSUMS_FILE), formatChecksums(entries));
   return [...files, CHECKSUMS_FILE];
 }
 
-function existingDraft(releases, tag) {
+export function existingDraft(releases, tag) {
   const matches = releases.filter((release) => release.tag_name === tag);
   if (matches.length > 1) throw new Error(`${tag} has multiple releases; remove the duplicate drafts before retrying`);
   if (matches[0] && !matches[0].draft) throw new Error(`${tag} is already published; refusing to replace its assets`);
@@ -97,6 +97,39 @@ Checksums are in \`SHA256SUMS\`. The signed \`appcast-*.xml\` files are the in-a
 `;
 }
 
+export function channelUploads(files) {
+  return {
+    payloads: files.filter((name) => !name.startsWith("appcast-") && name !== CHECKSUMS_FILE),
+    feeds: files.filter((name) => name.startsWith("appcast-")),
+  };
+}
+
+export function publishUpdateChannel({ gh, repository, version, sha, directory, files }) {
+  const channel = channelOf(version);
+  const tag = `updates-${channel}`;
+  const expected = `https://github.com/${repository}/releases/download/${tag}`;
+  if (channelBase(version) !== expected) throw new Error("自动部署要求更新地址指向本仓库的 Releases");
+  const releases = JSON.parse(gh(["api", `repos/${repository}/releases?per_page=100`, "--paginate", "--slurp"])).flat();
+  let release = releases.find((item) => item.tag_name === tag);
+  if (!release) {
+    // 先建 ref，避免创建含工作流的 tag 时使用 target_commitish 的权限问题。
+    const refs = JSON.parse(gh(["api", `repos/${repository}/git/matching-refs/tags/${tag}`]));
+    if (!refs.some((ref) => ref.ref === `refs/tags/${tag}`)) {
+      gh(["api", "--method", "POST", `repos/${repository}/git/refs`, "--input", "-"], JSON.stringify({ ref: `refs/tags/${tag}`, sha }));
+    }
+    release = JSON.parse(gh(["api", "--method", "POST", `repos/${repository}/releases`, "--input", "-"], JSON.stringify({
+      tag_name: tag, name: channel === "stable" ? "稳定版更新通道" : "测试版更新通道",
+      draft: false, prerelease: true, make_latest: "false",
+      body: "供应用自动更新使用。安装包请从带版本号的正式发行版下载。",
+    })));
+  }
+  const { payloads, feeds } = channelUploads(files);
+  // 保留旧版远程服务器；先上传全部安装包，最后才切换签名更新清单。
+  gh(["release", "upload", tag, ...payloads.map((name) => join(directory, name)), "--repo", repository, "--clobber"]);
+  gh(["release", "upload", tag, ...feeds.map((name) => join(directory, name)), join(directory, CHECKSUMS_FILE), "--repo", repository, "--clobber"]);
+  console.log(`更新通道已部署：${release.html_url}`);
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const value = (flag) => args[args.indexOf(flag) + 1];
@@ -109,6 +142,9 @@ async function main() {
   const repository = process.env.GH_REPO;
   const directory = value("--dir");
   const version = workspaceVersion(process.cwd());
+  if (args.includes("--publish") && channelBase(version) !== `https://github.com/${repository}/releases/download/updates-${channelOf(version)}`) {
+    throw new Error("自动发布前必须将 IK_IDE_UPDATE_BASE_URL 设置为本仓库的 https://github.com/<owner>/<repo>/releases");
+  }
   const files = await assembleRelease({ version, tag, directory });
   // A dry run exercises manifest/checksum generation without a GitHub write.
   if (args.includes("--dry-run")) {
@@ -129,14 +165,21 @@ async function main() {
     // The tag already exists and was verified above. An explicit target_commitish
     // can require workflow-write permission, which GITHUB_TOKEN cannot grant.
     release = JSON.parse(gh(["api", "--method", "POST", `repos/${repository}/releases`, "--input", "-"], JSON.stringify({
-      tag_name: tag, name: `Ik ${version}`, draft: true,
+      tag_name: tag, name: `ik-ide ${version}`, draft: true,
       prerelease: channelOf(version) === "beta", body: releaseNotes(version),
     })));
   }
   gh(["release", "upload", tag, ...files.map((name) => join(directory, name)), "--repo", repository, "--clobber"]);
-  console.log(`Draft release ready: ${release.html_url}`);
+  if (args.includes("--publish")) {
+    publishUpdateChannel({ gh, repository, version, sha, directory, files });
+    gh(["api", "--method", "PATCH", `repos/${repository}/releases/${release.id}`, "--input", "-"], JSON.stringify({
+      draft: false, make_latest: channelOf(version) === "stable" ? "true" : "false",
+    }));
+  }
+  const state = args.includes("--publish") ? "已发布" : "草稿就绪";
+  console.log(`${state}：${release.html_url}`);
   if (process.env.GITHUB_STEP_SUMMARY) {
-    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Draft release: ${release.html_url}\n\nBuilt from ${sha}; uploaded ${files.length} files.\n`);
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${state}：${release.html_url}\n\n源提交 ${sha}；已上传 ${files.length} 个文件。\n`);
   }
 }
 

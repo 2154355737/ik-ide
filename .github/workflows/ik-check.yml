@@ -6,6 +6,7 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -37,7 +38,7 @@ jobs:
       - name: Verify release metadata
         run: |
           version="$(node release/common/version.mjs --check)"
-          node --test release/common/version.test.mjs
+          node --test release/common/*.test.mjs
           printf 'Ik %s · %s\n\nCommit: `%s`\n' "$version" "$(date -u +%FT%TZ)" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
 
   lint:
