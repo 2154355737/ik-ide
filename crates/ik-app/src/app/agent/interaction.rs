@@ -853,7 +853,11 @@ impl App {
                 {
                     if matches!(control, Control::CopyBubble(_)) {
                         let text = if message.answers.is_empty() {
-                            message.text.clone()
+                            if matches!(message.role, Role::Codex) {
+                                super::citations::display_text(&message.text).into_owned()
+                            } else {
+                                message.text.clone()
+                            }
                         } else {
                             message
                                 .answers

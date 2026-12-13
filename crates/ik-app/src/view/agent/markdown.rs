@@ -106,7 +106,8 @@ impl AgentMarkdown {
         if let Some(laid) = self.layouts.get(body) {
             return Rc::clone(laid);
         }
-        let doc = ik_preview::markdown::parse(body);
+        let display = crate::app::agent::citations::display_text(body);
+        let doc = ik_preview::markdown::parse(&display);
         let mut cx = Cx {
             frame,
             base,
