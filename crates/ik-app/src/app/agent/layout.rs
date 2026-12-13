@@ -5,7 +5,7 @@ use cpui_render::{Font, Rect};
 use crate::app::{App, Drag, Focus, Hover};
 use crate::theme::{ISLAND_GAP, TOP_BAR};
 
-use super::{AGENT_GAP, CHAT_ROW, Chat, Control, Parts, images};
+use super::{AGENT_GAP, CHAT_ROW, Chat, Control, Parts, context, images};
 
 const MIN_AGENT_WIDTH: f32 = 320.0;
 const MAX_AGENT_WIDTH: f32 = 720.0;
@@ -20,9 +20,8 @@ pub(crate) const USAGE_PAD: f32 = crate::app::POPUP_PAD;
 const COMPOSER_POPUP_GAP: f32 = 6.0;
 
 impl Parts {
-    fn new(card: Rect, local: bool, chat: &Chat) -> Self {
+    fn new(card: Rect, local: bool, chat: &Chat, measure: impl FnMut(&str) -> f32) -> Self {
         use Control::*;
-        let context = chat.context.is_some();
         let images = chat.images.len();
         let status_h = if local && chat.session.waiting_for_terminal() {
             TERMINAL_STATUS_HEIGHT
@@ -55,6 +54,36 @@ impl Parts {
         let footer = card.bottom() - 14.0;
         let footer_y = footer - 8.0 - button_h;
         let body = inner.inset(8.0, 0.0);
+        let line_h = crate::theme::AREA_LINE;
+        let history_y = row_y + CHAT_ROW + 3.0;
+        // Attachments share the space left after the header, history and one input line.
+        let attachment_room =
+            (footer_y - 4.0 - line_h - 7.0 - 8.0 - status_h - history_y - line_h).max(0.0);
+        let mut context_chips = context::chips(&chat.context, (body.w - 8.0).max(0.0), measure);
+        let image_gap = if local && images > 0 { 8.0 } else { 0.0 };
+        let context_min = if local && !context_chips.is_empty() {
+            context::HEIGHT + context::GAP
+        } else {
+            0.0
+        };
+        // Keep a thumbnail row available before giving text chips additional rows.
+        let image_min = if local && images > 0 {
+            images::height(body.w, 1).min((attachment_room - context_min - image_gap).max(0.0))
+        } else {
+            0.0
+        };
+        let context_height = if local {
+            context::height(&context_chips)
+                .min(3.0 * (context::HEIGHT + context::GAP) - context::GAP)
+                .min((attachment_room - image_min - image_gap - context::GAP).max(0.0))
+        } else {
+            0.0
+        };
+        let context_space = if context_height > 0.0 {
+            context_height + context::GAP
+        } else {
+            0.0
+        };
         let send = Rect::new(body.right() - button_h, footer_y, button_h, button_h);
         let voice = Rect::new(send.x - button_h - AGENT_GAP, footer_y, button_h, button_h);
         let show_plan = local && chat.session.can_choose_plan() && !chat.busy();
@@ -82,19 +111,13 @@ impl Parts {
         } else {
             Rect::default()
         };
-        let line_h = crate::theme::AREA_LINE;
         let image_height = images::height(body.w, images)
             .min(184.0)
-            .min((card.h - TOP_BAR - CHAT_ROW - 150.0).max(0.0));
+            .min((attachment_room - context_space - image_gap).max(0.0));
         // Grow only while space remains for the transcript (including an attached question).
-        let available = (card.h
-            - TOP_BAR
-            - CHAT_ROW
-            - 108.0
-            - image_height
-            - status_h
-            - if context { 29.0 } else { 0.0 })
-        .max(line_h);
+        let available =
+            (card.h - TOP_BAR - CHAT_ROW - 108.0 - image_height - status_h - context_space)
+                .max(line_h);
         let cap = (available / line_h).floor().min(6.0);
         let input_h = line_h * (chat.input_lines as f32).clamp(1.0, cap);
         let input = Rect::new(
@@ -103,13 +126,19 @@ impl Parts {
             body.w - 4.0,
             input_h,
         );
-        let attachment = if local && context {
-            Rect::new(body.x, input.y - 29.0, body.w, 26.0)
+        let contexts = if context_height > 0.0 {
+            Rect::new(body.x, input.y - context_space, body.w, context_height)
         } else {
             Rect::default()
         };
-        let content_top = if attachment.w > 0.0 {
-            attachment.y
+        let context_max_scroll = (context::height(&context_chips) - contexts.h).max(0.0);
+        let scroll = chat.context_scroll.min(context_max_scroll);
+        for (_, rect) in &mut context_chips {
+            rect.x += contexts.x;
+            rect.y += contexts.y - scroll;
+        }
+        let content_top = if contexts.w > 0.0 {
+            contexts.y
         } else {
             input.y
         };
@@ -133,7 +162,6 @@ impl Parts {
         } else {
             Rect::default()
         };
-        let history_y = row_y + CHAT_ROW + 3.0;
         let queue_h = (chat.session.queue.len() as f32 * 44.0)
             .min(132.0)
             .min(((composer.y - history_y) * 0.45 / 44.0).floor() * 44.0);
@@ -170,12 +198,14 @@ impl Parts {
             composer,
             input: if local { input } else { Rect::default() },
             images: images_area,
+            contexts,
+            context_chips,
+            context_max_scroll,
             queue,
             controls: vec![
                 (Maximize, maximize),
                 (New, if local { new } else { Rect::default() }),
                 (if local { Sessions } else { Close }, close),
-                (Context, attachment),
                 (Input, if local { input } else { Rect::default() }),
                 (Quick, if local { quick } else { Rect::default() }),
                 (Model, if local { model } else { Rect::default() }),
@@ -189,6 +219,12 @@ impl Parts {
                 (Send, if local { send } else { Rect::default() }),
             ],
         };
+        for (index, (_, rect)) in parts.context_chips.iter().enumerate() {
+            let remove = context::remove(*rect).intersect(contexts);
+            if remove.w > 0.0 && remove.h > 0.0 {
+                parts.controls.push((Context(index), remove));
+            }
+        }
         if local && queue.h > 0.0 {
             let max = (chat.session.queue.len() as f32 * 44.0 - queue.h).max(0.0);
             let scroll = (chat.queue_scroll.min(max) / 44.0).round() * 44.0;
@@ -242,6 +278,7 @@ impl App {
                 self.layout.agent,
                 self.agent_root().is_some(),
                 &self.agent.chat,
+                |text| measure(Font::ui(self.fonts.ui_small), text),
             );
             if self.agent_outline_enabled() {
                 let width =
@@ -264,6 +301,8 @@ impl App {
                 parts.composer = Rect::default();
                 parts.input = Rect::default();
                 parts.images = Rect::default();
+                parts.contexts = Rect::default();
+                parts.context_chips.clear();
                 parts.queue = Rect::default();
                 for (control, rect) in &mut parts.controls {
                     if !control.in_chat_bar() {
@@ -359,14 +398,17 @@ impl App {
 
     pub(in crate::app) fn place_agent(&mut self) {
         // 换项目时不将上一项目的草稿、审批或对话带到新的工作目录。
-        if !self.agent_enabled() {
+        if !self.agent_enabled() || self.agent_root().is_none() {
             if self.agent.open || self.agent.root.is_some() {
                 self.reset_agent(false);
             }
         } else if self.agent.root.as_deref() != self.agent_root()
-            && (self.agent.open || self.agent.root.is_some())
+            && (self.agent.open || self.agent.root.is_some() || self.state.agent_panel.open)
         {
-            self.reset_agent(self.agent.open);
+            let panel = self.state.agent_panel;
+            self.reset_agent(panel.open);
+            self.agent.width = panel.width;
+            self.agent.maximized = panel.open && panel.maximized;
             if self.agent.open && matches!(self.focus, Focus::Agent | Focus::AgentPanel) {
                 self.focus_agent(Control::Input);
             }
@@ -434,6 +476,9 @@ impl App {
             return;
         }
         self.agent.width = width.map(|w| agent_width(self.agent.available_width, Some(w)));
+        if !matches!(self.pointer.drag, Drag::AgentDivider { .. }) {
+            self.remember_agent_panel();
+        }
         self.relayout();
         self.request_redraw();
     }
@@ -443,6 +488,7 @@ impl App {
             return;
         }
         self.agent.maximized = !self.agent.maximized;
+        self.remember_agent_panel();
         self.dismiss_agent_menu();
         self.relayout();
         self.request_redraw();

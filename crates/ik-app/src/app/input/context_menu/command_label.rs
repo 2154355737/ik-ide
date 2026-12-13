@@ -7,6 +7,7 @@ use super::*;
 /// 返回菜单项的标题；带数据的项（最近的目录、工作树）由调用方给出标题，这里返回空串。
 pub(super) fn command_label(command: MenuCommand) -> &'static str {
     match command {
+        MenuCommand::Codex(intent) => intent.label(),
         MenuCommand::AgentNewChat => "/new",
         MenuCommand::AgentNewLocalChat => t!("agent-new-local"),
         MenuCommand::AgentNewWorktreeChat => t!("agent-new-worktree"),

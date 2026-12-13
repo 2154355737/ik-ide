@@ -21,6 +21,7 @@ mod queue;
 mod resource_style;
 mod sizing;
 mod subagents;
+mod surfaces;
 mod terminal;
 mod viewed_images;
 

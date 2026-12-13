@@ -212,7 +212,7 @@ impl Hover {
                         | StatusItem::Agent
                 )
                 | Hover::StatusMessage
-                | Hover::Start(StartAction::Recent(_) | StartAction::RecentFile(_))
+                | Hover::Start(StartAction::Recent(_) | StartAction::RecentFile(_) | StartAction::Command(crate::keymap::Action::OpenAgent))
                 | Hover::TreeMore
                 // 文件树、搜索结果和改动列表的行：文件详情，或放不下的完整路径。
                 | Hover::TreeRow(_)

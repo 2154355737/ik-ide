@@ -225,6 +225,16 @@ impl App {
             return None;
         }
         self.set_focus(Focus::Terminal);
+        let inside_selection = self.terminal_shows_line(y)
+            && self.terminal_point(x, y, false).is_some_and(|point| {
+                self.terminal
+                    .tab()
+                    .and_then(|tab| tab.selected_cols(point.line))
+                    .is_some_and(|(from, to)| (from..to).contains(&point.col))
+            });
+        if !inside_selection && let Some(tab) = self.terminal.tab_mut() {
+            tab.selection = None;
+        }
         Some((self.terminal.tab()?.id, self.terminal_block_under(x, y)))
     }
 }

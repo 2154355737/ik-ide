@@ -1,5 +1,6 @@
 //! 日志里提交菜单上改写历史的操作的测试：编辑提交说明、删除提交、撤销提交、推送此前所有提交。
 
+use crate::app::agent::surfaces::Intent;
 use crate::app::git::form::FormKind;
 use crate::app::git::rebase::RebaseMode;
 use crate::app::input::context_menu::{MenuCommand, MenuTarget};
@@ -131,6 +132,11 @@ fn squashing_selected_commits_folds_them_into_one() {
     let menu = [
         (MenuCommand::LogSquashCommits, true),
         (MenuCommand::LogCompareCommits, true),
+        (MenuCommand::Codex(Intent::Add), false),
+        (MenuCommand::Codex(Intent::Explain), false),
+        (MenuCommand::Codex(Intent::Review), false),
+        (MenuCommand::Codex(Intent::Fix), false),
+        (MenuCommand::Codex(Intent::Tests), false),
     ];
     assert_eq!(menu_commands(&app), menu);
     app.run_menu_command(MenuCommand::LogSquashCommits);

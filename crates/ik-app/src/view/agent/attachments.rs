@@ -2,6 +2,61 @@
 
 use super::*;
 
+pub(super) fn draw_contexts(app: &App, frame: &mut Frame<'_>, parts: &crate::app::agent::Parts) {
+    let p = &app.palette;
+    let area = parts.contexts;
+    for (index, (label, rect)) in parts.context_chips.iter().enumerate() {
+        if rect.intersect(area).h <= 0.0 || area.w <= 0.0 {
+            continue;
+        }
+        let control = Control::Context(index);
+        let enabled = app.agent_control_enabled(control);
+        let focused = app.agent_focus_visible(control);
+        let hovered = enabled && app.pointer.hover == Hover::Agent(control);
+        frame.rect_clipped(*rect, 7.0, if focused { p.accent } else { p.border }, area);
+        frame.rect_clipped(rect.inset(1.0, 1.0), 6.0, p.sidebar_bg, area);
+        let remove = crate::app::agent::context::remove(*rect);
+        if hovered {
+            frame.rect_clipped(remove.inset(3.0, 3.0), 5.0, p.hover, area);
+        }
+        let color = if enabled { p.text } else { p.text_dim };
+        let (glyph, icon_color) = p.file_icon(&app.agent.chat.context[index].0);
+        icons::file(
+            frame,
+            (rect.x + 9.0, rect.y + 8.5),
+            glyph,
+            if enabled { icon_color } else { p.text_dim },
+            area,
+        );
+        let text = ellipsize(frame, label, app.fonts.ui_small, rect.w - 62.0);
+        frame.text(
+            Font::ui(app.fonts.ui_small),
+            (rect.x + 28.0, ui_baseline(app, *rect, app.fonts.ui_small)),
+            &text,
+            color,
+            area,
+        );
+        icons::stroke(
+            frame,
+            icons::Icon::Close,
+            center(remove),
+            if hovered { p.text } else { p.text_muted },
+            area,
+        );
+    }
+    let max = parts.context_max_scroll;
+    if max > 0.0 && area.h > 0.0 {
+        let scroll = parts
+            .context_chips
+            .first()
+            .map_or(0.0, |(_, rect)| area.y - rect.y);
+        let track = Rect::new(area.right() - 3.0, area.y, 3.0, area.h);
+        if let Some(thumb) = scrollbar_thumb(track, scroll, area.h + max) {
+            frame.rounded(thumb, 1.5, p.scrollbar);
+        }
+    }
+}
+
 pub(super) fn draw(app: &App, frame: &mut Frame<'_>, area: Rect) {
     let p = &app.palette;
     for (index, tile, badge) in app.agent_image_tiles(area) {

@@ -1071,6 +1071,40 @@ impl App {
             }
         };
 
+        let codex = self.codex_context(&target);
+        let mut entries = entries;
+        if matches!(
+            target,
+            MenuTarget::Tree(_)
+                | MenuTarget::Tab(_)
+                | MenuTarget::Editor(_)
+                | MenuTarget::Markdown(_)
+                | MenuTarget::MarkdownBlock(..)
+                | MenuTarget::Picture
+                | MenuTarget::Diff(..)
+                | MenuTarget::DiffGutter(_)
+                | MenuTarget::SearchResult(..)
+                | MenuTarget::CommitFile(_)
+                | MenuTarget::CommitMore
+                | MenuTarget::LastCommit
+                | MenuTarget::Repository(_)
+                | MenuTarget::LogFile(..)
+                | MenuTarget::LogCommit(_)
+                | MenuTarget::LogCommits(_)
+                | MenuTarget::HistoryCommit(_)
+                | MenuTarget::Project
+                | MenuTarget::TreeTools
+                | MenuTarget::NewTab
+                | MenuTarget::Terminal(..)
+                | MenuTarget::TerminalTab(_)
+        ) {
+            let items = self.codex_menu(codex.as_ref());
+            if !entries.is_empty() {
+                entries.push(MenuEntry::Separator);
+            }
+            entries.push(MenuEntry::Submenu("Codex".to_owned(), items));
+        }
+
         // 菜单所指的文件在远端主机上：不列出只能在本机执行的项。
         let place = match &target {
             MenuTarget::Tree(path) => path.as_deref().or(self.editor.root()),
@@ -1217,6 +1251,7 @@ impl App {
             Vec::new()
         };
         self.overlays.context_menu = Some(ContextMenu {
+            codex,
             target,
             entries: entries.clone(),
             branches,

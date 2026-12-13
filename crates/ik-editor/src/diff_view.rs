@@ -60,6 +60,8 @@ pub struct DiffSide {
     pub text: Rope,
     /// 该侧对应的磁盘文件；内容不来自磁盘（某个提交、暂存区中的版本）时为 `None`。
     pub path: Option<PathBuf>,
+    /// Source file of a read-only snapshot; does not enable disk writes or synchronization.
+    pub origin: Option<PathBuf>,
     /// 该侧对应的版本中是否不存在该文件（尚未添加、已删除）。
     ///
     /// 为 `true` 时文本为空，标题已说明原因，界面不再显示「空文件」。
@@ -90,6 +92,7 @@ impl DiffSide {
             title: title.into(),
             text: Rope::from_str(text),
             path,
+            origin: None,
             missing: false,
             blame: None,
             highlighter: Highlighter::new(language),
@@ -103,6 +106,12 @@ impl DiffSide {
     /// 设置该侧对应的文件在该版本中是否不存在（见 [`DiffSide::missing`]）。
     pub fn with_missing(mut self, missing: bool) -> DiffSide {
         self.missing = missing;
+        self
+    }
+
+    /// Retain the source of a snapshot independently of its editable file path.
+    pub fn with_origin(mut self, origin: Option<PathBuf>) -> DiffSide {
+        self.origin = origin;
         self
     }
 

@@ -164,6 +164,7 @@ pub(super) fn draw_welcome(app: &mut App, frame: &mut Frame<'_>) {
         Quick,
         Sidebar,
         Settings,
+        Codex,
     }
 
     // 只有 macOS 的选择器能同时选文件和目录，其他平台上打开文件和打开目录是两项。
@@ -183,6 +184,7 @@ pub(super) fn draw_welcome(app: &mut App, frame: &mut Frame<'_>) {
             ),
         ]
     };
+    items.insert(0, (Icon::Codex, t!("agent-open"), Action::OpenAgent));
     items.extend([
         (Icon::New, t!("editor-welcome-new-file"), Action::NewFile),
         (
@@ -208,16 +210,17 @@ pub(super) fn draw_welcome(app: &mut App, frame: &mut Frame<'_>) {
     ]);
     // 一行的高度与整列的宽度（逻辑像素）。
     const ROW: f32 = 36.0;
-    const WIDTH: f32 = 280.0;
+    const WIDTH: f32 = 320.0;
 
     let p = &*app.palette;
     let editor = app.layout.editor;
-    let left = (editor.x + (editor.w - WIDTH) / 2.0).round();
+    let width = WIDTH.min((editor.w - 32.0).max(0.0));
+    let left = (editor.x + (editor.w - width) / 2.0).round();
     let top = (editor.y + (editor.h - items.len() as f32 * ROW) / 2.0).round();
 
     let mut hits = Vec::with_capacity(items.len());
     for (i, (icon, action, key)) in items.into_iter().enumerate() {
-        let row = Rect::new(left, top + i as f32 * ROW, WIDTH, ROW);
+        let row = Rect::new(left, top + i as f32 * ROW, width, ROW);
         let (cx, cy) = (row.x + 10.0, icon_center_y(app, row, app.fonts.ui));
         let color = p.text_muted;
         // 悬停底色左右各多出 8，使图标与底色边缘留出间距；上下各收进 4，相邻两行的底色之间
@@ -230,6 +233,7 @@ pub(super) fn draw_welcome(app: &mut App, frame: &mut Frame<'_>) {
         hits.push((pill, target));
 
         match icon {
+            Icon::Codex => icons::gpt(frame, (cx, cy), 18.0, color, editor),
             Icon::Open => icons::folder(frame, (cx - 7.5, cy - 6.0), true, color, editor),
             Icon::OpenFile => icons::files(frame, (cx, cy), 1.0, color, editor),
             Icon::New => icons::new_file(frame, (cx - 6.0, cy - 7.5), color, editor),

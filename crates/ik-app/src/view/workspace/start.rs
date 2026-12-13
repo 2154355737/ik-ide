@@ -18,8 +18,8 @@ const ROW: f32 = 32.0;
 const SECTION_TITLE: f32 = 28.0;
 /// 两段之间的空隙（逻辑像素）。
 const GAP: f32 = 20.0;
-/// 「首次设置」的行数：外观、主题、语言和四个模块。
-const SETUP_ROWS: f32 = 7.0;
+/// 「首次设置」的行数：外观、主题、语言和五个模块。
+const SETUP_ROWS: f32 = 8.0;
 /// 「首次设置」中一行的高度（逻辑像素）：比开始操作的行高，容纳分段控件。
 const SETUP_ROW: f32 = 38.0;
 /// 分段控件的高度（逻辑像素），与设置中「模式」的分段控件相同。
@@ -60,6 +60,12 @@ const ACTIONS: &[(StartAction, Action)] = if cfg!(target_os = "macos") {
 /// 返回「开始」一段要显示的操作，包括已开启的可选模块所提供的入口。
 fn actions(app: &App) -> Vec<(StartAction, Action)> {
     let mut actions = ACTIONS.to_vec();
+    if !app.agent_enabled() || app.agent_root().is_some() {
+        actions.insert(
+            0,
+            (StartAction::Command(Action::OpenAgent), Action::OpenAgent),
+        );
+    }
     if app.git_enabled() {
         actions.push((StartAction::CloneRepository, Action::GitClone));
     }
@@ -72,6 +78,7 @@ fn actions(app: &App) -> Vec<(StartAction, Action)> {
 /// 返回「开始」一段中操作 `action` 所在行上的文字。
 fn action_label(action: StartAction) -> &'static str {
     match action {
+        StartAction::Command(Action::OpenAgent) => t!("agent-open"),
         StartAction::Settings => t!("workspace-start-settings"),
         StartAction::NewFile => t!("workspace-start-new-file"),
         StartAction::OpenFolder => t!("workspace-start-open-folder"),
@@ -335,6 +342,18 @@ fn recent_rows(state: &ik_config::State, limit: usize) -> Vec<(Recent<'_>, usize
 /// 返回最近列表悬停行的位置和完整路径。
 pub(super) fn recent_tooltip(app: &App) -> Option<(Rect, String)> {
     match app.pointer.hover {
+        Hover::Start(StartAction::Command(Action::OpenAgent)) => {
+            let (x, y) = app.mouse_position();
+            let rect = app
+                .hits
+                .start
+                .iter()
+                .find(|(rect, action)| {
+                    *action == StartAction::Command(Action::OpenAgent) && rect.contains(x, y)
+                })
+                .map(|(rect, _)| *rect)?;
+            (rect.w > 0.0).then(|| (rect, t!("agent-open").to_owned()))
+        }
         Hover::Start(
             action @ (crate::app::StartAction::Recent(_) | crate::app::StartAction::RecentFile(_)),
         ) => {
@@ -379,9 +398,9 @@ fn draw_setup_page(app: &mut App, frame: &mut Frame<'_>, keys: bool, rise: f32) 
 
 /// 绘制只有「首次设置」的开始页，整体下移 `rise`，并登记各控件的点击区域。
 ///
-/// 自上而下是应用名称、一句说明、七行设置（外观、主题、语言和四个模块）和右对齐的「完成」按钮。
+/// 自上而下是应用名称、一句说明、八行设置（外观、主题、语言和五个模块）和右对齐的「完成」按钮。
 /// 每行左边是图标和名称，右边是一个控件，各控件的右端对齐：外观是分段控件，
-/// 主题和语言是点击后弹出菜单的值，四个模块各是一个开关。启动动画期间先是应用图标在编辑区中央逐层出
+/// 主题和语言是点击后弹出菜单的值，五个模块各是一个开关。启动动画期间先是应用图标在编辑区中央逐层出
 /// 现、停留、淡出，各项随后逐个淡入；内容开始淡入之前各控件不响应点击。
 fn draw_setup(app: &mut App, frame: &mut Frame<'_>, rise: f32) {
     use crate::keymap::Module;
@@ -393,11 +412,15 @@ fn draw_setup(app: &mut App, frame: &mut Frame<'_>, rise: f32) {
     let clip = app.layout.editor;
     // 标题块的高度（逻辑像素）：应用名 34、说明 20，再留 2 的间隔。
     let title_h = 56.0;
-    let rows = SETUP_ROWS * SETUP_ROW;
-    let total = title_h + GAP + rows + GAP + SETUP_BUTTON_H;
+    let gap =
+        ((clip.h - title_h - SETUP_ROWS * SETUP_ROW - SETUP_BUTTON_H - 16.0) / 2.0).clamp(6.0, GAP);
+    let row_h = ((clip.h - title_h - 2.0 * gap - SETUP_BUTTON_H - 16.0) / SETUP_ROWS)
+        .clamp(32.0, SETUP_ROW);
+    let rows = SETUP_ROWS * row_h;
+    let total = title_h + gap + rows + gap + SETUP_BUTTON_H;
     let w = WIDTH.min(clip.w - 48.0).max(0.0);
     let x = (clip.x + (clip.w - w) / 2.0).round();
-    let top = (clip.y + ((clip.h - total) / 2.0 - 24.0).max(16.0) + rise).round();
+    let top = (clip.y + ((clip.h - total) / 2.0 - 24.0).max(8.0) + rise).round();
     let intro = app.motion.setup_intro.map(|clock| clock.linear());
 
     if let Some(splash) = intro.and_then(crate::app::setup::splash) {
@@ -433,12 +456,12 @@ fn draw_setup(app: &mut App, frame: &mut Frame<'_>, rise: f32) {
         let text = t!("workspace-start-setup-intro");
         ui_text_small(frame, app, about.x, about, text, p.text_dim, clip);
     });
-    y += title_h + GAP;
+    y += title_h + gap;
 
     // 第 `index` 行（内容的第 `index + 2` 项）的区域、不透明度和图标的中心。
     let line = |app: &App, index: usize| {
         let (alpha, rise) = staging(intro, index + 2);
-        let row = Rect::new(x, y + index as f32 * SETUP_ROW + rise, w, SETUP_ROW);
+        let row = Rect::new(x, y + index as f32 * row_h + rise, w, row_h);
         let icon = (row.x + 18.0, icon_center_y(app, row, app.fonts.ui));
         (row, alpha, icon)
     };
@@ -512,10 +535,17 @@ fn draw_setup(app: &mut App, frame: &mut Frame<'_>, rise: f32) {
         draw_switch(app, frame, row, app.lsp_enabled(), Module::Lsp);
     });
 
-    let (alpha, rise) = staging(intro, 9);
+    let (row, alpha, icon) = line(app, 7);
+    frame.with_opacity(alpha, |frame| {
+        named(app, frame, row, "Codex");
+        icons::gpt(frame, icon, 16.0, p.text_muted, clip);
+        draw_switch(app, frame, row, app.agent_enabled(), Module::Agent);
+    });
+
+    let (alpha, rise) = staging(intro, 10);
     let label = t!("workspace-start-setup-next");
     let width = (frame.measure(Font::ui(app.fonts.ui), label) + 32.0).round();
-    let top = y + rows + GAP + rise;
+    let top = y + rows + gap + rise;
     let button = Rect::new(x + w - 6.0 - width, top, width, SETUP_BUTTON_H);
     let action = StartAction::SetupNext;
     let hovered = app.pointer.hover == Hover::Start(action);
@@ -788,6 +818,7 @@ fn action_icon(app: &App, frame: &mut Frame<'_>, action: StartAction, row: Rect)
 
     // 图标与空编辑区页上同一操作的图标相同。
     match action {
+        StartAction::Command(Action::OpenAgent) => icons::gpt(frame, (cx, cy), 18.0, color, clip),
         StartAction::Settings => icons::gear(frame, (cx, cy), color, clip),
         StartAction::NewFile => icons::new_file(frame, (cx - 6.0, cy - 7.5), color, clip),
         StartAction::Open if !cfg!(target_os = "macos") => {

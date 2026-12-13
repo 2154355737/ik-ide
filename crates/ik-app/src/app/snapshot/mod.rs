@@ -76,7 +76,7 @@ fn claim_folder(name: &str) {
 /// 内容固定为一组覆盖常见情形的文件：普通文本、名字很长的文件（文件树里放不下，用于截短与
 /// 悬停展开）、几种按名字识别图标的文件、`src` 子目录，以及含 NUL 字节的 `data.bin`。进程号
 /// 放在上一级目录名中：`name` 对应的目录名会绘制到界面上，不含进程号截图才能逐像素相同。
-fn sample_folder(name: &str) -> PathBuf {
+pub(in crate::app) fn sample_folder(name: &str) -> PathBuf {
     claim_folder(name);
     let temp = std::env::temp_dir();
     let dir = ik_config::files::canonicalize(&temp)
@@ -115,7 +115,7 @@ fn use_vscode_keys() {
 /// 打开 `path`（目录或文件），按给定主题准备好一个画进内存的界面。
 ///
 /// `path` 为文件时，按命令行打开文件的流程先打开其所在目录，再打开该文件。
-fn app_with(path: &Path, dark: bool) -> App {
+pub(in crate::app) fn app_with(path: &Path, dark: bool) -> App {
     let mut app = blank_app(dark);
     if !path.is_dir()
         && let Some(parent) = path.parent()

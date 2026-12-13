@@ -77,7 +77,7 @@ impl App {
     /// 一半才算选上它），并避开宽字符的中间：一个汉字要么整字选中，要么不选。
     /// 否则取所在的那一格。网格下面没有内容的地方算最后一行；吸顶的命令行
     /// 盖着的那一行看不见，算它下面一行。
-    pub(super) fn terminal_point(&self, x: f32, y: f32, between: bool) -> Option<Point> {
+    pub(in crate::app) fn terminal_point(&self, x: f32, y: f32, between: bool) -> Option<Point> {
         let tab = self.terminal.tab()?;
         let grid = self.terminal_grid();
         let y = if self.terminal_on_sticky(y) {

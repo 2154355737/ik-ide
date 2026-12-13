@@ -11,6 +11,7 @@ const TAB_LIST_ICON: f32 = 16.0;
 /// 菜单项左边的图标。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum MenuIcon {
+    Codex,
     /// 最近打开的目录：与文件树中的目录相同的图标和颜色。
     Folder,
     /// 最近打开的一组目录：两个叠放的目录。
@@ -32,7 +33,9 @@ impl MenuIcon {
     /// 图标位的逻辑尺寸（宽，高）。
     pub(crate) fn size(self) -> (f32, f32) {
         match self {
-            MenuIcon::Tab(_) | MenuIcon::File(..) => (TAB_LIST_ICON, TAB_LIST_ICON),
+            MenuIcon::Codex | MenuIcon::Tab(_) | MenuIcon::File(..) => {
+                (TAB_LIST_ICON, TAB_LIST_ICON)
+            }
             MenuIcon::Folder
             | MenuIcon::Folders
             | MenuIcon::Server
@@ -47,6 +50,17 @@ impl App {
     /// 语言用这种语言的文件的图标；其他命令没有图标。
     pub(in crate::app) fn menu_icon_kind(&self, command: MenuCommand) -> Option<MenuIcon> {
         match command {
+            MenuCommand::Codex(intent) => {
+                use crate::app::agent::surfaces::Intent;
+                let icon = match intent {
+                    Intent::Add => icons::Icon::PlusCircle,
+                    Intent::Explain => icons::Icon::Info,
+                    Intent::Review => icons::Icon::Search,
+                    Intent::Fix => icons::Icon::Wrench,
+                    Intent::Tests => icons::Icon::ClipboardCheck,
+                };
+                Some(MenuIcon::Stroke(icon))
+            }
             MenuCommand::AgentNewChat => Some(MenuIcon::Stroke(icons::Icon::Plus)),
             MenuCommand::AgentCompact if self.agent_slash_popup() => {
                 Some(MenuIcon::Stroke(icons::Icon::Shrink))
@@ -127,6 +141,9 @@ impl App {
         let (w, h) = icon.size();
         let monochrome = tint.unwrap_or(self.palette.text_muted);
         match icon {
+            MenuIcon::Codex => {
+                icons::gpt(frame, (x + w / 2.0, y + h / 2.0), 14.0, monochrome, clip)
+            }
             MenuIcon::Server => icons::server(frame, (x + w / 2.0, y + h / 2.0), monochrome, clip),
             MenuIcon::Folder => icons::folder(frame, (x, y), false, self.palette.folder, clip),
             MenuIcon::Folders => icons::folders(frame, (x, y), self.palette.folder, clip),
@@ -175,6 +192,12 @@ impl App {
     /// 子菜单这一行左边的图标：块菜单的「转换为提示块」用提示块图标，其余子菜单按首项取（打开
     /// 整个目录组时用那一项的图标）。
     pub(in crate::app) fn submenu_icon(&self, items: &[MenuEntry]) -> Option<MenuIcon> {
+        if items
+            .iter()
+            .any(|entry| matches!(entry, MenuEntry::Item(MenuCommand::Codex(_), _)))
+        {
+            return Some(MenuIcon::Codex);
+        }
         if block::is_block_menu(items) {
             return Some(MenuIcon::Writing(crate::icons::WritingGlyph::Callout));
         }

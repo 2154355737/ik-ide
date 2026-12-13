@@ -2,6 +2,7 @@
 
 pub(crate) mod cache;
 pub(crate) mod citations;
+pub(crate) mod context;
 pub(crate) mod images;
 mod interaction;
 mod layout;
@@ -11,6 +12,7 @@ pub(crate) mod outline;
 mod protocol;
 mod runtime;
 mod sessions;
+pub(crate) mod surfaces;
 mod terminal;
 mod titles;
 mod transcript;
@@ -66,7 +68,7 @@ pub(crate) enum Control {
     SessionOpen(usize),
     SessionArchive(usize),
     SessionMore,
-    Context,
+    Context(usize),
     Image(usize),
     HistoryImage(usize),
     ActivityImage(u64),
@@ -121,6 +123,9 @@ pub(crate) struct Parts {
     pub(crate) composer: Rect,
     pub(crate) input: Rect,
     pub(crate) images: Rect,
+    pub(crate) contexts: Rect,
+    pub(crate) context_chips: Vec<(String, Rect)>,
+    pub(crate) context_max_scroll: f32,
     pub(crate) queue: Rect,
     pub(crate) controls: Vec<(Control, Rect)>,
 }
@@ -191,7 +196,8 @@ pub(crate) struct Chat {
     image_scroll: f32,
     pub(crate) queue_scroll: f32,
     pending_images: usize,
-    pub(crate) context: Option<(String, String)>,
+    pub(crate) context: Vec<(String, String)>,
+    context_scroll: f32,
     pub(super) references: Vec<(String, String)>,
     /// 离会话末尾的距离。新回复到达时只在用户原本位于末尾时跟随。
     pub(crate) from_end: f32,
@@ -233,7 +239,8 @@ impl Default for Chat {
             image_scroll: 0.0,
             queue_scroll: 0.0,
             pending_images: 0,
-            context: None,
+            context: Vec::new(),
+            context_scroll: 0.0,
             references: Vec::new(),
             from_end: 0.0,
             max_scroll: 0.0,
@@ -364,12 +371,13 @@ impl App {
     }
 
     pub(in crate::app) fn toggle_agent(&mut self) {
-        if !self.agent_enabled() {
+        if !self.agent_enabled() || (!self.agent.open && self.agent_root().is_none()) {
             return;
         }
         self.agent.open = !self.agent.open;
         if self.agent.open {
             if self.agent.root.is_none() {
+                self.agent.width = self.state.agent_panel.width;
                 self.agent.chat.session.preferences.permission = self
                     .agent
                     .chat
@@ -389,12 +397,25 @@ impl App {
                 self.set_focus(Focus::Editor);
             }
         }
+        self.remember_agent_panel();
         self.relayout();
         self.request_redraw();
     }
 
+    pub(in crate::app) fn remember_agent_panel(&mut self) {
+        let panel = ik_config::AgentPanel {
+            open: self.agent.open,
+            maximized: self.agent.maximized,
+            width: self.agent.width,
+        };
+        if self.state.agent_panel != panel {
+            self.update_state(move |state| state.agent_panel = panel);
+        }
+    }
+
     pub(in crate::app) fn can_attach_to_agent(&self) -> bool {
-        if self.agent.chat.session.waiting()
+        if self.agent.chat.subagent_parent.is_some()
+            || self.agent.chat.session.waiting()
             || self.agent.chat.worktree_prompt.is_some()
             || (self.agent.chat.worktree_requested && self.agent.chat.worktree.is_none())
             || self.agent.sessions.blocks_chat()
@@ -433,11 +454,25 @@ impl App {
             .and_then(|p| p.strip_prefix(self.agent_chat_root()?).ok())
             .map(|p| p.to_string_lossy().into_owned())
             .unwrap_or_default();
+        let attachment = (name, text);
+        if !self.agent.chat.context.contains(&attachment) {
+            let size = self
+                .agent
+                .chat
+                .context
+                .iter()
+                .map(|(name, text)| name.len() + text.len() + 12)
+                .sum::<usize>();
+            if size + attachment.0.len() + attachment.1.len() + 12 > 16 * 1024 {
+                self.notify_agent_error(t!("agent-selection-too-large"));
+                return;
+            }
+            self.agent.chat.context.push(attachment);
+        }
         if !self.agent.open {
             self.toggle_agent();
         }
         self.agent.sessions.open = false;
-        self.agent.chat.context = Some((name, text));
         self.focus_agent(Control::Input);
         self.request_redraw();
     }

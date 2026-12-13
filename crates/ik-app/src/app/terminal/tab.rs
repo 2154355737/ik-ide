@@ -6,7 +6,13 @@
 //! 只占一行（[`ViewRow`]），`scroll` 是往上翻的显示行数。
 
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
+
+fn next_context_epoch() -> u64 {
+    static NEXT: AtomicU64 = AtomicU64::new(1);
+    NEXT.fetch_add(1, Ordering::Relaxed)
+}
 
 use ik_i18n::t;
 use ik_pty::protocol::{
@@ -155,6 +161,8 @@ pub(crate) enum TabEnd {
 pub(crate) struct TermTab {
     /// 标签编号，辅助进程用它区分各标签；面板内唯一。
     pub id: u16,
+    /// Identifies this screen's line numbering, including terminal restarts.
+    pub(super) context_epoch: u64,
     /// 屏幕上的行。
     pub rows: Vec<Line>,
     /// 光标在屏幕上的位置。
@@ -329,6 +337,7 @@ impl TermTab {
     pub fn new(id: u16, size: Size) -> TermTab {
         TermTab {
             id,
+            context_epoch: next_context_epoch(),
             rows: vec![Line::default(); usize::from(size.rows)],
             cursor: Cursor {
                 visible: true,
@@ -395,6 +404,7 @@ impl TermTab {
             self.rows = vec![Line::default(); rows];
         }
         if frame.full {
+            self.context_epoch = next_context_epoch();
             self.cache.clear();
             self.requested = None;
             self.selection = None;
@@ -1169,16 +1179,21 @@ impl TermTab {
     /// 选区里有还没缓存的历史行时返回 `Err`，带上要先取回的范围；已经滚出回滚缓冲的行不算缺
     /// （取不回来了）。
     pub fn selected_text(&self) -> Result<Option<String>, (u64, u64)> {
-        self.text_of_selection(false)
+        self.text_of_selection(false, usize::MAX)
+    }
+
+    /// Read a complete selection without allocating beyond the caller's byte budget.
+    pub(super) fn selected_text_limited(&self, limit: usize) -> Result<Option<String>, (u64, u64)> {
+        self.text_of_selection(false, limit)
     }
 
     /// 同 [`TermTab::selected_text`]，但缺的行直接跳过：取过一次还缺（辅助进程那边已经不再保留）
     /// 时用，不会一直要下去。
     pub fn selected_text_lossy(&self) -> Option<String> {
-        self.text_of_selection(true).ok().flatten()
+        self.text_of_selection(true, usize::MAX).ok().flatten()
     }
 
-    fn text_of_selection(&self, lossy: bool) -> Result<Option<String>, (u64, u64)> {
+    fn text_of_selection(&self, lossy: bool, limit: usize) -> Result<Option<String>, (u64, u64)> {
         let Some((mut from, to)) = self.selection_range() else {
             return Ok(None);
         };
@@ -1191,19 +1206,25 @@ impl TermTab {
                 col: 0,
             };
         }
+        let last = to
+            .line
+            .saturating_sub(u64::from(to.col == 0 && to.line > from.line));
         if !lossy {
-            let mut missing = (from.line..=to.line).filter(|&l| self.line(l).is_none());
+            let mut missing = (from.line..=last).filter(|&l| self.line(l).is_none());
             if let Some(first) = missing.next() {
                 let last = missing.next_back().unwrap_or(first);
                 return Err((first, last + 1));
             }
         }
         let mut text = String::new();
-        for l in from.line..=to.line {
+        for l in from.line..=last {
             let Some(line) = self.line(l) else { continue };
             let start = if l == from.line { from.col } else { 0 };
             let end = if l == to.line { to.col } else { usize::MAX };
             let part = cells_text(line, start, end);
+            if text.len().saturating_add(part.len()).saturating_add(1) > limit {
+                return Ok(None);
+            }
             if line.wrapped && l != to.line {
                 // 宽字符放不下最后一格而折到下一行时，行末留下的占位空格不属于文字。
                 let filler = line

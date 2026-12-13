@@ -120,6 +120,9 @@ impl App {
         if matches!(self.pointer.drag, Drag::Splitter { .. }) {
             self.remember_panel_width();
         }
+        if matches!(self.pointer.drag, Drag::AgentDivider { .. }) {
+            self.remember_agent_panel();
+        }
         if matches!(self.pointer.drag, Drag::ImageResize) {
             self.finish_image_resize();
         }
