@@ -42,12 +42,7 @@ pub(super) fn draw_transcript(
         .session
         .approval()
         .map(|a| activities::approval_row(a, &app.agent.chat.expanded));
-    let local_only = app.agent_root().is_none().then(|| activities::Row {
-        key: Some(TextKey::Status(false)),
-        ..activities::Row::text(Role::Activity, t!("agent-local-only"))
-    });
     transcript.extend(approval);
-    transcript.extend(local_only);
     transcript.extend(progress.map(|progress| activities::Row {
         compact: true,
         key: Some(TextKey::Status(true)),

@@ -94,7 +94,7 @@ impl Chat {
         let text = self.draft_message();
         let mut prompt = self.context.as_ref().map_or_else(
             || text.clone(),
-            |(file, selection)| format!("{text}\n\nFile: {file}\nSelected text:\n{selection}"),
+            |(file, selection)| format!("{text}\n\nContext: {file}\n{selection}"),
         );
         for (name, path) in &self.references {
             let token = format!("${name}");

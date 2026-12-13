@@ -102,6 +102,8 @@ pub enum MenuButton {
 /// 菜单中的一条命令。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MenuCommand {
+    /// Context-aware Codex action.
+    Codex(crate::app::agent::surfaces::Intent),
     /// 开始新的 Codex 对话。
     AgentNewChat,
     /// New chat in the open project rather than a separate checkout.
@@ -1172,6 +1174,7 @@ pub enum MenuTarget {
 /// 菜单项是否打勾、显示什么文字都根据该目标计算。
 #[derive(Debug, Clone)]
 pub struct ContextMenu {
+    pub(crate) codex: Option<crate::app::agent::surfaces::Context>,
     /// 菜单作用的目标。
     pub target: MenuTarget,
     /// 菜单项。

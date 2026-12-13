@@ -35,6 +35,11 @@ impl App {
             return;
         }
 
+        if let MenuCommand::Codex(intent) = command {
+            self.run_codex_intent(intent, menu.codex);
+            return;
+        }
+
         // 选择器里的菜单选了一项：操作开始，选择器不再需要；取消时选择器留着。
         if matches!(
             menu.target,

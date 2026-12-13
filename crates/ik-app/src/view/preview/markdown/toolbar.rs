@@ -36,8 +36,12 @@ pub(in crate::view) fn draw_selection_toolbar(app: &mut App, frame: &mut Frame<'
         return;
     };
     let top = area.y - app.preview.markdown.scroll();
-    let groups = Tool::ALL.iter().filter(|t| t.starts_group()).count() as f32;
-    let (left, n) = (laid.left, Tool::ALL.len() as f32);
+    let tools: Vec<_> = Tool::ALL
+        .into_iter()
+        .chain(app.agent_enabled().then_some(Tool::Codex))
+        .collect();
+    let groups = tools.iter().filter(|t| t.starts_group()).count() as f32;
+    let (left, n) = (laid.left, tools.len() as f32);
     let w = n * BUTTON + (n + 1.0) * GAP + groups * (SEPARATOR + GAP);
     let h = BUTTON + GAP * 2.0;
     let fixed = app
@@ -65,7 +69,7 @@ pub(in crate::view) fn draw_selection_toolbar(app: &mut App, frame: &mut Frame<'
     crate::view::draw_card(frame, p, card, RADIUS_POPUP, p.popup_bg);
     let active = app.active_tools();
     let mut x = card.x + GAP;
-    for tool in Tool::ALL {
+    for tool in tools {
         if tool.starts_group() {
             let line = Rect::new(x + GAP / 2.0 - 0.5, card.y + h / 2.0 - 8.0, 1.0, 16.0);
             frame.rect_clipped(line, 0.0, p.separator, card);
@@ -86,7 +90,11 @@ pub(in crate::view) fn draw_selection_toolbar(app: &mut App, frame: &mut Frame<'
             (false, false) => p.text_muted,
         };
         let center = (button.x + BUTTON / 2.0, button.y + BUTTON / 2.0);
-        icons::writing(frame, center, tool.glyph(), color, card);
+        if let Some(glyph) = tool.glyph() {
+            icons::writing(frame, center, glyph, color, card);
+        } else {
+            icons::gpt(frame, center, 18.0, color, card);
+        }
         app.hits
             .selection_tools
             .push((button.intersect(area), tool));

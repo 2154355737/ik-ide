@@ -299,6 +299,8 @@ pub enum Action {
     ToggleSidebar,
     /// 打开或收起 Codex 面板。
     ToggleAgent,
+    /// Open Codex or its setup without toggling an existing panel closed.
+    OpenAgent,
     /// 将编辑区的选区附到 Codex 输入框，发送前可以移除。
     AttachToAgent,
     FocusSidebar,

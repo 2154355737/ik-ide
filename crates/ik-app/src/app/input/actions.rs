@@ -706,6 +706,7 @@ impl App {
             ShowCommit => self.show_commit(),
             ShowOutline => self.show_outline(),
             ToggleTerminal => self.toggle_terminal(),
+            OpenAgent => self.open_codex(),
             ToggleAgent => self.toggle_agent(),
             AttachToAgent => self.attach_to_agent(),
             ToggleTerminalPanel => self.click_terminal_button(),
@@ -978,6 +979,10 @@ impl App {
             Action::RemoteForwardPort if self.port_host().is_none() => return false,
             // 模块已经启用时没有要启用的；启用后内置终端的各条命令列出。
             Action::EnableTerminal if self.terminal_enabled() => return false,
+            Action::OpenAgent if self.agent_enabled() && self.agent_root().is_none() => {
+                return false;
+            }
+            Action::ToggleAgent if !self.agent.open && self.agent_root().is_none() => return false,
             Action::AttachToAgent if !self.can_attach_to_agent() => return false,
             // Windows 安装包、deb 包已经把 `winc` 放进 `PATH`，没有要安装的。
             Action::InstallShellCommand | Action::UninstallShellCommand

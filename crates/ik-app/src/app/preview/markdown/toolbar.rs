@@ -30,6 +30,7 @@ pub(crate) enum Tool {
     Code,
     Highlight,
     Link,
+    Codex,
 }
 
 impl Tool {
@@ -52,25 +53,27 @@ impl Tool {
             Tool::Code => Action::MarkdownCode,
             Tool::Highlight => Action::MarkdownHighlight,
             Tool::Link => Action::MarkdownLink,
+            Tool::Codex => Action::OpenAgent,
         }
     }
 
     /// 返回按钮的图标。
-    pub(crate) fn glyph(self) -> crate::icons::WritingGlyph {
+    pub(crate) fn glyph(self) -> Option<crate::icons::WritingGlyph> {
         use crate::icons::WritingGlyph as G;
-        match self {
+        Some(match self {
+            Tool::Codex => return None,
             Tool::Bold => G::Bold,
             Tool::Italic => G::Italic,
             Tool::Strike => G::Strike,
             Tool::Code => G::Code,
             Tool::Highlight => G::Highlight,
             Tool::Link => G::Link,
-        }
+        })
     }
 
     /// 按钮之前是否有分隔线：粗体、斜体、删除线、高亮一组，行内代码一组，链接一组。
     pub(crate) fn starts_group(self) -> bool {
-        matches!(self, Tool::Code | Tool::Link)
+        matches!(self, Tool::Code | Tool::Link | Tool::Codex)
     }
 
     /// 返回按钮切换的标记；链接没有标记，为 `None`。
@@ -81,7 +84,7 @@ impl Tool {
             Tool::Strike => "~~",
             Tool::Code => "`",
             Tool::Highlight => "==",
-            Tool::Link => return None,
+            Tool::Link | Tool::Codex => return None,
         })
     }
 
@@ -94,6 +97,7 @@ impl Tool {
             Tool::Code => t!("preview-tool-code"),
             Tool::Highlight => t!("preview-tool-highlight"),
             Tool::Link => t!("preview-tool-link"),
+            Tool::Codex => t!("agent-context-add"),
         }
     }
 }
@@ -172,6 +176,13 @@ impl App {
 
     /// 执行工具栏中的按钮 `tool`；之后的选区上仍显示工具栏，左右位置不变。
     pub(in crate::app) fn run_selection_tool(&mut self, tool: Tool) {
+        if tool == Tool::Codex {
+            let target = crate::app::input::context_menu::MenuTarget::Markdown(None);
+            let context = self.codex_context(&target);
+            self.run_codex_intent(crate::app::agent::surfaces::Intent::Add, context);
+            self.preview.markdown.toolbar = None;
+            return;
+        }
         match tool.mark() {
             Some(mark) => {
                 let content = self.preview.markdown.layout.as_ref().map(|laid| laid.left);

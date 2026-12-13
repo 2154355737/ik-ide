@@ -208,6 +208,7 @@ impl Action {
             | PreviewSelected
             | FindInFolder => Group::Tree,
             ToggleSidebar
+            | OpenAgent
             | ToggleAgent
             | AttachToAgent
             | FocusSidebar

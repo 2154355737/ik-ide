@@ -359,14 +359,17 @@ impl App {
 
     pub(in crate::app) fn place_agent(&mut self) {
         // 换项目时不将上一项目的草稿、审批或对话带到新的工作目录。
-        if !self.agent_enabled() {
+        if !self.agent_enabled() || self.agent_root().is_none() {
             if self.agent.open || self.agent.root.is_some() {
                 self.reset_agent(false);
             }
         } else if self.agent.root.as_deref() != self.agent_root()
-            && (self.agent.open || self.agent.root.is_some())
+            && (self.agent.open || self.agent.root.is_some() || self.state.agent_panel.open)
         {
-            self.reset_agent(self.agent.open);
+            let panel = self.state.agent_panel;
+            self.reset_agent(panel.open);
+            self.agent.width = panel.width;
+            self.agent.maximized = panel.open && panel.maximized;
             if self.agent.open && matches!(self.focus, Focus::Agent | Focus::AgentPanel) {
                 self.focus_agent(Control::Input);
             }
@@ -434,6 +437,9 @@ impl App {
             return;
         }
         self.agent.width = width.map(|w| agent_width(self.agent.available_width, Some(w)));
+        if !matches!(self.pointer.drag, Drag::AgentDivider { .. }) {
+            self.remember_agent_panel();
+        }
         self.relayout();
         self.request_redraw();
     }
@@ -443,6 +449,7 @@ impl App {
             return;
         }
         self.agent.maximized = !self.agent.maximized;
+        self.remember_agent_panel();
         self.dismiss_agent_menu();
         self.relayout();
         self.request_redraw();

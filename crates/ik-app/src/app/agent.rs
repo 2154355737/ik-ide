@@ -11,6 +11,7 @@ pub(crate) mod outline;
 mod protocol;
 mod runtime;
 mod sessions;
+pub(crate) mod surfaces;
 mod terminal;
 mod titles;
 mod transcript;
@@ -364,12 +365,13 @@ impl App {
     }
 
     pub(in crate::app) fn toggle_agent(&mut self) {
-        if !self.agent_enabled() {
+        if !self.agent_enabled() || (!self.agent.open && self.agent_root().is_none()) {
             return;
         }
         self.agent.open = !self.agent.open;
         if self.agent.open {
             if self.agent.root.is_none() {
+                self.agent.width = self.state.agent_panel.width;
                 self.agent.chat.session.preferences.permission = self
                     .agent
                     .chat
@@ -389,12 +391,25 @@ impl App {
                 self.set_focus(Focus::Editor);
             }
         }
+        self.remember_agent_panel();
         self.relayout();
         self.request_redraw();
     }
 
+    pub(in crate::app) fn remember_agent_panel(&mut self) {
+        let panel = ik_config::AgentPanel {
+            open: self.agent.open,
+            maximized: self.agent.maximized,
+            width: self.agent.width,
+        };
+        if self.state.agent_panel != panel {
+            self.update_state(move |state| state.agent_panel = panel);
+        }
+    }
+
     pub(in crate::app) fn can_attach_to_agent(&self) -> bool {
-        if self.agent.chat.session.waiting()
+        if self.agent.chat.subagent_parent.is_some()
+            || self.agent.chat.session.waiting()
             || self.agent.chat.worktree_prompt.is_some()
             || (self.agent.chat.worktree_requested && self.agent.chat.worktree.is_none())
             || self.agent.sessions.blocks_chat()

@@ -511,7 +511,7 @@ impl App {
     }
 
     /// `element` 的 Markdown 原文，排版与当前文档不一致时没有。
-    fn block_source(&self, element: Element) -> Option<String> {
+    pub(in crate::app) fn block_source(&self, element: Element) -> Option<String> {
         let (text, ranges, list) = self.block_context(element)?;
         element_source(&text, &ranges, element, list.as_deref())
     }
