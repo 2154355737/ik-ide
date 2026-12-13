@@ -11,7 +11,7 @@ use crate::layout::Setting;
 
 use super::Control;
 
-const CONTEXT_LIMIT: usize = 16 * 1024;
+pub(in crate::app) const CONTEXT_LIMIT: usize = 16 * 1024;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Intent {
@@ -51,6 +51,7 @@ pub(crate) struct Context {
     project_epoch: u64,
     chat: u64,
     attachments: Vec<(String, String)>,
+    pub(in crate::app) terminal: Option<crate::app::terminal::CodexCapture>,
 }
 
 impl App {
@@ -73,7 +74,14 @@ impl App {
             self.toggle_agent();
         }
         self.agent.sessions.open = false;
-        self.focus_agent(Control::Input);
+        if self.layout.agent.w <= 0.0 && !self.agent.maximized {
+            self.agent.maximized = true;
+            self.relayout();
+            self.remember_agent_panel();
+        }
+        if self.agent_parts().is_some() {
+            self.focus_agent(Control::Input);
+        }
         self.request_redraw();
     }
 
@@ -84,6 +92,7 @@ impl App {
             project_epoch: self.agent.project_epoch,
             chat: self.agent.sessions.active_tab(),
             attachments: Vec::new(),
+            terminal: None,
         };
         let mut name = String::new();
         let mut text = String::new();
@@ -127,6 +136,31 @@ impl App {
             MenuTarget::Diff(id, _) | MenuTarget::DiffGutter(id) => {
                 let doc = self.editor.document(*id)?;
                 let diff = doc.diff.as_ref()?;
+                let in_project =
+                    |path: &Path| path.starts_with(root) && !ik_backend::is_remote(path);
+                for side in [&diff.old, &diff.new] {
+                    for path in side.path.iter().chain(side.origin.iter()) {
+                        if !in_project(path) {
+                            return None;
+                        }
+                    }
+                    if let Some(source) = &side.blame
+                        && (!in_project(&source.root) || !in_project(&source.path))
+                    {
+                        return None;
+                    }
+                }
+                if diff
+                    .snapshot_path
+                    .as_deref()
+                    .is_some_and(|p| !in_project(p))
+                    || diff
+                        .file_pair
+                        .as_ref()
+                        .is_some_and(|pair| pair.paths.iter().any(|p| !in_project(p)))
+                {
+                    return None;
+                }
                 if let Some(file) = doc.path.as_deref() {
                     add_path(&mut text, file)?;
                 }
@@ -210,11 +244,8 @@ impl App {
                         || doc.name().into_owned(),
                         |path| path.to_string_lossy().into_owned(),
                     );
-                if doc.text().rope()?.len_bytes() > CONTEXT_LIMIT {
-                    return None;
-                }
                 text.push_str("Markdown block:\n");
-                text.push_str(&self.block_source(*element)?);
+                text.push_str(&self.block_source_limited(*element, CONTEXT_LIMIT)?);
             }
             MenuTarget::Markdown(_) | MenuTarget::Picture => {
                 return self.codex_context(&MenuTarget::Editor(self.editor.active()?.id));
@@ -285,34 +316,16 @@ impl App {
                 name = file.strip_prefix(root).ok()?.to_string_lossy().into_owned();
             }
             MenuTarget::Terminal(id, _) | MenuTarget::TerminalTab(id) => {
-                let tab = self.terminal.all_tabs().find(|tab| tab.id == *id)?;
-                if tab.remote_target.is_some() {
-                    return None;
-                }
+                let block = match target {
+                    MenuTarget::Terminal(_, block) => *block,
+                    _ => None,
+                };
+                let source = self.capture_codex_terminal(*id, block, root)?;
                 name = t!("agent-context-terminal").to_owned();
-                if tab.selection_range().is_some() {
-                    text = tab.selected_text().ok()??;
-                } else if let MenuTarget::Terminal(_, Some(block)) = target {
-                    let block = tab.blocks.iter().find(|b| b.id == *block)?;
-                    text = format!("Command: {}\n", block.text);
-                    let from = block.output?;
-                    let end = tab.block_end(block).min(from + 200);
-                    if end < tab.block_end(block) {
-                        text.push_str("Output excerpt (first 200 lines):\n");
-                    }
-                    for line in from..end {
-                        let row = tab.line(line)?;
-                        text.push_str(&row.text);
-                        text.push('\n');
-                        if text.len() > CONTEXT_LIMIT {
-                            return None;
-                        }
-                    }
-                    if let Some(exit) = block.exit {
-                        text.push_str(&format!("Exit code: {exit}\n"));
-                    }
-                } else {
-                    return None;
+                match self.read_codex_terminal(&source) {
+                    Ok(Some(body)) => text = body,
+                    Ok(None) => return None,
+                    Err(_) => context.terminal = Some(source),
                 }
             }
             MenuTarget::Project | MenuTarget::TreeTools | MenuTarget::NewTab => {
@@ -347,7 +360,7 @@ impl App {
         if !text.trim().is_empty() && text.len() <= CONTEXT_LIMIT {
             context.attachments.push((name, text));
         }
-        (!context.attachments.is_empty()).then_some(context)
+        (!context.attachments.is_empty() || context.terminal.is_some()).then_some(context)
     }
 
     pub(in crate::app) fn codex_menu(&self, context: Option<&Context>) -> Vec<MenuEntry> {
@@ -368,7 +381,7 @@ impl App {
     }
 
     pub(in crate::app) fn run_codex_intent(&mut self, intent: Intent, context: Option<Context>) {
-        let Some(context) = context else { return };
+        let Some(mut context) = context else { return };
         if !self.agent_enabled()
             || !self.can_stage_codex_context()
             || self.agent.project_epoch != context.project_epoch
@@ -376,6 +389,19 @@ impl App {
             || self.agent.sessions.active_tab() != context.chat
         {
             return;
+        }
+        if let Some(source) = context.terminal.take() {
+            match self.read_codex_terminal(&source) {
+                Ok(Some(text)) => context
+                    .attachments
+                    .push((t!("agent-context-terminal").to_owned(), text)),
+                Ok(None) => return,
+                Err(range) => {
+                    context.terminal = Some(source);
+                    self.request_codex_history(intent, context, range);
+                    return;
+                }
+            }
         }
         let mut attachments = self.agent.chat.context.clone();
         for attachment in context.attachments {
@@ -402,8 +428,10 @@ impl App {
         self.agent.chat.context = attachments;
         self.agent.chat.draft.set_text(&draft);
         self.agent.chat.draft.set_caret(draft.len(), false);
-        self.focus_agent(Control::Input);
-        self.set_focus(Focus::Agent);
+        if self.agent_parts().is_some() {
+            self.focus_agent(Control::Input);
+            self.set_focus(Focus::Agent);
+        }
         self.request_redraw();
     }
 }

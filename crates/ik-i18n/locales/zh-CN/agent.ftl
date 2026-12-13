@@ -271,3 +271,5 @@ agent-prompt-explain = 请解释附带内容的作用、关键流程和注意事
 agent-prompt-review = 请审查附带内容，优先查找可证实的缺陷、回归风险和缺失测试。先给出发现及文件位置，不修改文件。
 agent-prompt-fix = 请分析附带内容中的问题，核对实际文件后实施修复，并运行相关验证。
 agent-prompt-tests = 请为附带内容补充有意义的行为测试，遵循项目的测试约定并运行相关测试。
+agent-context-loading = 正在加载终端历史…
+agent-context-unavailable = 终端上下文已改变或历史内容不完整，请重新选择。

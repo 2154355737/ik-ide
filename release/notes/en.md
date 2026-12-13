@@ -3,6 +3,7 @@
 - Open local Codex chat from the start page, welcome page, command palette, and context menus for files, selections, Git, terminal output, and Markdown. Add context or prepare drafts to explain, review, fix, or test the selected content.
 - Attach multiple context items with individual removal, wrapping, and scrolling. Send all attachments together, preserve existing drafts, and keep context isolated between projects and sessions.
 - Restore the Codex panel's visibility, width, and maximized state, and reduce extra spacing below change cards.
+- Fix attachment layout, input focus, and setup buttons in small windows. Limit Markdown context by block, validate diff and terminal origins, and load complete terminal history selections.
 - Hide web citation markers in Codex replies and improve reply copying.
 - ik-ide is independently maintained by Ki and retains the original attribution to Chenyme and DEEIX AI and the GPL-3.0-or-later license.
 

@@ -231,6 +231,7 @@ impl App {
         t.link = None;
         t.pointed = None;
         t.requests.clear();
+        t.pending_codex = None;
         t.resize_due = None;
         if self.focus == Focus::TerminalFind {
             self.set_focus(Focus::Terminal);
@@ -929,7 +930,7 @@ impl App {
                         }
                     }
                     Request::Problems => self.run_output_arrived(id, lines),
-                    Request::View | Request::Copy => {
+                    Request::View | Request::Copy | Request::Codex => {
                         if let Some(tab) = t.by_id(id) {
                             tab.store_history(start, lines);
                         }
@@ -947,6 +948,9 @@ impl App {
                                 self.set_clipboard(text, false);
                                 self.flash(ik_i18n::t!("terminal-selection-copied"));
                             }
+                        }
+                        if purpose == Request::Codex {
+                            self.codex_history_loaded(id);
                         }
                     }
                 }

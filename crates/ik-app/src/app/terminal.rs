@@ -8,6 +8,7 @@
 
 mod area;
 mod blocks;
+mod codex;
 mod cursor;
 mod docks;
 mod editor;
@@ -56,6 +57,7 @@ use super::{App, CloseRequest, Focus, UserEvent};
 use crate::theme::{Palette, TOP_BAR, TOP_BAR_END};
 
 pub(crate) use blocks::{ErrorNav, format_duration};
+pub(crate) use codex::CodexCapture;
 pub(crate) use docks::{Dock, DockState};
 #[cfg(any(target_os = "macos", all(test, unix)))]
 pub(crate) use editor::shell_quote;
@@ -116,6 +118,8 @@ enum Request {
     View,
     /// 复制选区。
     Copy,
+    /// Load captured terminal context for a Codex draft.
+    Codex,
     /// 查找：整个回滚缓冲。
     Find,
     /// F8：失败命令的输出。
@@ -268,6 +272,10 @@ pub(crate) struct TerminalPanel {
     ///
     /// 同时只有几个，用列表。
     requests: Vec<(u32, u16, Request)>,
+    pending_codex: Option<(
+        super::agent::surfaces::Intent,
+        super::agent::surfaces::Context,
+    )>,
     /// 上一次告诉终端里的程序的焦点状态（焦点上报，模式 1004）。
     focus_sent: bool,
     /// 查找条。
@@ -978,6 +986,14 @@ impl App {
         self.agent_terminal_ended(id, None, Some(ik_i18n::t!("terminal-disconnected")));
         let t = &mut self.terminal;
         t.requests.retain(|&(_, tab, _)| tab != id);
+        if t.pending_codex.as_ref().is_some_and(|(_, context)| {
+            context
+                .terminal
+                .as_ref()
+                .is_some_and(|source| source.id == id)
+        }) {
+            t.pending_codex = None;
+        }
         if t.find.as_ref().is_some_and(|f| f.tab == id) {
             t.find = None;
             if self.focus == Focus::TerminalFind {

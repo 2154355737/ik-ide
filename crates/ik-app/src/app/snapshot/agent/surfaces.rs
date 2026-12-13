@@ -42,6 +42,57 @@ fn codex_command_opens_setup_when_disabled_and_focuses_an_existing_chat() {
 }
 
 #[test]
+fn codex_entry_keeps_focus_visible_in_narrow_windows() {
+    let dir = sample_folder("codex-narrow-entry");
+    let mut app = app_with(&dir.join("a.txt"), false);
+    app.config.agent_enabled = Some(true);
+    for width in [640.0, 200.0] {
+        app.frame.renderer = Some(offscreen(&app, (width, 480.0), SCALE));
+        app.relayout();
+        app.open_codex();
+        assert!(app.focus != Focus::Agent || app.agent_parts().is_some());
+        if width == 640.0 {
+            assert!(app.agent_parts().is_some());
+            assert_eq!(app.focus, Focus::Agent);
+        }
+        let context = app.codex_context(&MenuTarget::Editor(app.editor.active().unwrap().id));
+        app.run_codex_intent(Intent::Add, context);
+        assert!(app.focus != Focus::Agent || app.agent_parts().is_some());
+    }
+}
+
+#[test]
+fn codex_setup_continue_is_visible_and_clickable_at_480_pixels() {
+    let mut app = blank_app(false);
+    app.state.setup_pending = true;
+    app.config.ui_animations = Some(false);
+    app.frame.renderer = Some(offscreen(&app, (640.0, 480.0), SCALE));
+    app.relayout();
+    paint(&mut app);
+    let button = app
+        .hits
+        .start
+        .iter()
+        .find(|(_, a)| *a == StartAction::SetupNext)
+        .unwrap()
+        .0;
+    assert!(button.y >= app.layout.editor.y);
+    assert!(
+        button.bottom() <= app.layout.editor.bottom(),
+        "{button:?} outside {:?}",
+        app.layout.editor
+    );
+    click(&mut app, center(button));
+    paint(&mut app);
+    assert!(
+        app.hits
+            .start
+            .iter()
+            .any(|(_, a)| *a == StartAction::FinishSetup)
+    );
+}
+
+#[test]
 fn codex_onboarding_and_welcome_expose_the_real_entry_points() {
     let mut app = blank_app(false);
     app.state.setup_pending = true;
@@ -139,6 +190,15 @@ fn codex_menu_attaches_the_clicked_file_and_multiselected_paths() {
         &mut app,
         MenuTarget::Tree(Some(dir.join("src"))),
         Intent::Review,
+    );
+    let mut added = app.agent.chat.context[1..].to_vec();
+    added.sort();
+    assert_eq!(
+        &added,
+        &[
+            ("a.txt".to_owned(), "Path: a.txt\n".to_owned()),
+            ("src".to_owned(), "Path: src\n".to_owned()),
+        ]
     );
     assert!(
         app.agent
@@ -326,6 +386,13 @@ fn codex_terminal_context_uses_the_clicked_command_and_rejects_remote_terminals(
         output: Some(0),
         end: Some(1),
         exit: Some(101),
+        cwd: app
+            .editor
+            .root()
+            .unwrap()
+            .to_string_lossy()
+            .as_bytes()
+            .to_vec(),
         ..Block::default()
     });
     app.terminal.tabs.push(tab);
@@ -339,6 +406,96 @@ fn codex_terminal_context_uses_the_clicked_command_and_rejects_remote_terminals(
         app.codex_context(&MenuTarget::Terminal(71, Some(8)))
             .is_none()
     );
+}
+
+#[test]
+fn codex_diff_rejects_either_sides_foreign_source() {
+    use ik_editor::diff_view::{BlameSource, DiffSide, DiffView};
+    let dir = sample_folder("codex-diff-origin");
+    let outside = sample_folder("codex-diff-foreign");
+    let mut app = app_with(&dir, false);
+    app.config.agent_enabled = Some(true);
+    let language = ik_syntax::detect("a.txt");
+    for side in 0..2 {
+        for kind in 0..3 {
+            let mut old = DiffSide::new("Before", "old", None, language);
+            let mut new = DiffSide::new("After", "new", None, language);
+            let foreign = if side == 0 { &mut old } else { &mut new };
+            match kind {
+                0 => foreign.path = Some(outside.join("a.txt")),
+                1 => foreign.origin = Some(outside.join("a.txt")),
+                _ => {
+                    foreign.blame = Some(BlameSource {
+                        root: outside.clone(),
+                        path: outside.join("a.txt"),
+                        rev: None,
+                    })
+                }
+            }
+            let index = app.editor.show_diff("Compare", DiffView::new(old, new));
+            let id = app.editor.documents[index].id;
+            assert!(app.editor.documents[index].path.is_none());
+            assert!(app.codex_context(&MenuTarget::Diff(id, true)).is_none());
+        }
+    }
+}
+
+#[test]
+fn codex_short_markdown_block_in_large_document_keeps_only_the_block() {
+    use crate::app::preview::markdown::drag::{DocStamp, Element};
+    let dir = sample_folder("codex-large-markdown");
+    let file = dir.join("large.md");
+    std::fs::write(
+        &file,
+        format!("{}\n\n短的目标段落。\n", "long ".repeat(5000)),
+    )
+    .unwrap();
+    let mut app = app_with(&file, false);
+    app.config.agent_enabled = Some(true);
+    app.set_preview_mode(ik_editor::PreviewMode::Preview);
+    for _ in 0..4 {
+        app.wait_for_markdown();
+        paint(&mut app);
+    }
+    let stamp = DocStamp::of(&app).unwrap();
+    let context = app.codex_context(&MenuTarget::MarkdownBlock(Element::Block(1), stamp));
+    app.run_codex_intent(Intent::Add, context);
+    assert_eq!(app.agent.chat.context.len(), 1);
+    assert!(app.agent.chat.context[0].1.ends_with("短的目标段落。\n"));
+    assert!(!app.agent.chat.context[0].1.contains("long"));
+    assert!(
+        app.codex_context(&MenuTarget::MarkdownBlock(Element::Block(0), stamp))
+            .is_none()
+    );
+}
+
+#[test]
+fn codex_attachments_share_height_and_leave_history_and_input_visible() {
+    use crate::app::agent::images::Attachment;
+    let mut app = app_with(&sample_folder("codex-attachment-height"), false);
+    app.config.agent_enabled = Some(true);
+    app.frame.renderer = Some(offscreen(&app, (640.0, 420.0), SCALE));
+    app.relayout();
+    app.open_codex();
+    app.agent.chat.images = (0..9)
+        .map(|i| Attachment {
+            path: format!("image-{i}.png").into(),
+            preview: None,
+        })
+        .collect();
+    app.agent.chat.context = (0..9)
+        .map(|i| (format!("context-file-{i}.rs"), "contents".into()))
+        .collect();
+    app.agent.chat.input_lines = 6;
+    paint(&mut app);
+    let parts = app.agent_parts().unwrap();
+    assert!(parts.history.h >= crate::theme::AREA_LINE);
+    assert!(parts.composer.y >= parts.history.bottom());
+    assert!(parts.images.y >= parts.chat_row.bottom());
+    assert!(parts.images.bottom() <= parts.contexts.y);
+    assert!(parts.contexts.bottom() <= parts.input.y);
+    assert!(parts.input.bottom() <= app.layout.agent.bottom());
+    shoot_if_asked(&mut app, "codex-attachment-height");
 }
 
 #[test]

@@ -45,6 +45,8 @@ struct Right {
     text: Rope,
     /// 连着的文档（路径，版本号）；右侧是快照时为 `None`。
     source: Option<(PathBuf, u64)>,
+    /// Source of the text, including read-only selections.
+    origin: Option<PathBuf>,
 }
 
 /// 后台比较好的结果。
@@ -250,6 +252,7 @@ impl App {
                 title,
                 text: rope.slice(from..to).into(),
                 source: None,
+                origin: doc.path.clone(),
             }
         } else {
             let path = doc.path.clone();
@@ -259,6 +262,7 @@ impl App {
                 title,
                 text: rope.clone(),
                 source: path.map(|path| (path, doc.revision)),
+                origin: doc.path.clone(),
             }
         };
         let sender = self.caches.compares.results.0.clone();
@@ -336,19 +340,20 @@ fn compare(
     language: &'static ik_syntax::Language,
     name: &str,
 ) -> Result<DiffView, String> {
-    let (title, text) = match left {
-        Left::Text(text) => (t!("editor-compare-side-clipboard"), text),
+    let (title, text, origin) = match left {
+        Left::Text(text) => (t!("editor-compare-side-clipboard"), text, None),
         Left::File(path, encoding) => {
             let text = ik_editor::saved_text(&path, encoding).map_err(|e| {
                 let error = e.to_string();
                 t!("editor-compare-saved-failed", name = name, error = error)
             })?;
-            (t!("editor-compare-side-saved"), text)
+            (t!("editor-compare-side-saved"), text, Some(path))
         }
     };
-    let old = DiffSide::new(title, &text, None, language);
+    let old = DiffSide::new(title, &text, None, language).with_origin(origin);
     let path = right.source.as_ref().map(|(path, _)| path.clone());
-    let new = DiffSide::new(right.title, &right.text.to_string(), path, language);
+    let new = DiffSide::new(right.title, &right.text.to_string(), path, language)
+        .with_origin(right.origin);
     let mut view = DiffView::new(old, new);
     view.source = right.source.map(|(_, revision)| revision);
     Ok(view)
@@ -387,4 +392,32 @@ fn compare_branch(
         view.snapshot_path = Some(path.to_path_buf());
     }
     Ok(view)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn comparison_snapshots_retain_provenance_without_becoming_editable() {
+        let root = crate::app::snapshot::sample_folder("comparison-snapshot-provenance");
+        let path = root.join("a.txt");
+        let language = ik_syntax::detect("a.txt");
+        let view = compare(
+            Left::File(path.clone(), Encoding::Utf8),
+            Right {
+                title: "selection".into(),
+                text: Rope::from_str("selected text"),
+                source: None,
+                origin: Some(path.clone()),
+            },
+            language,
+            "a.txt",
+        )
+        .unwrap();
+        assert_eq!(view.old.origin.as_ref(), Some(&path));
+        assert_eq!(view.new.origin.as_ref(), Some(&path));
+        assert!(view.old.path.is_none() && view.new.path.is_none());
+        assert!(view.source.is_none());
+    }
 }

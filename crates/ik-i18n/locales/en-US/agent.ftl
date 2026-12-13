@@ -287,3 +287,5 @@ agent-prompt-explain = Explain the attached content, its key behavior, and relev
 agent-prompt-review = Review the attached content for verifiable bugs, regressions, and missing tests. Report findings with file locations first. Do not modify files.
 agent-prompt-fix = Investigate the problems in the attached content, verify the actual files, implement a fix, and run relevant checks.
 agent-prompt-tests = Add meaningful behavioral tests for the attached content, follow the project's test conventions, and run the relevant tests.
+agent-context-loading = Loading terminal history…
+agent-context-unavailable = Terminal context changed or its complete history is unavailable. Select it again.

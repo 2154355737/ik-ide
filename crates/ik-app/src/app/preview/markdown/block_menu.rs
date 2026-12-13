@@ -516,6 +516,37 @@ impl App {
         element_source(&text, &ranges, element, list.as_deref())
     }
 
+    /// Copy only the requested block, retaining the same parse and UTF-8 boundary checks.
+    pub(in crate::app) fn block_source_limited(
+        &self,
+        element: Element,
+        limit: usize,
+    ) -> Option<String> {
+        let md = &self.preview.markdown;
+        let doc = self.editor.active()?;
+        let laid = md.layout.as_ref()?;
+        if laid.source != md.parse_serial || md.checked != Some(doc.revision) {
+            return None;
+        }
+        let rope = doc.text().rope()?;
+        let block = laid.ranges.get(element.block())?.clone();
+        let range = match element {
+            Element::Block(_) => line_start(rope, block.start)..block.end,
+            Element::Item { item, .. } => {
+                let list = md.drag.list_items(self, element.block())?;
+                let range = list.ranges.get(item)?;
+                block.start + range.start..block.start + range.end
+            }
+        };
+        if range.len() > limit {
+            return None;
+        }
+        let text = rope.get_byte_slice(range)?.to_string();
+        let mut text = text[..body_end(&text)].to_owned();
+        text.push('\n');
+        (text.len() <= limit).then_some(text)
+    }
+
     /// 原文、各顶层块的字节范围与列表拆分结果，排版与当前文档不一致时没有。
     fn block_context(&self, element: Element) -> Option<BlockContext> {
         let md = &self.preview.markdown;

@@ -54,11 +54,13 @@ impl Parts {
         let footer = card.bottom() - 14.0;
         let footer_y = footer - 8.0 - button_h;
         let body = inner.inset(8.0, 0.0);
+        // Attachments share the space left after the header, history and one input line.
+        let attachment_room = (card.h - TOP_BAR - CHAT_ROW - 170.0 - status_h).max(0.0);
         let mut context_chips = context::chips(&chat.context, (body.w - 8.0).max(0.0), measure);
         let context_height = if local {
             context::height(&context_chips)
                 .min(3.0 * (context::HEIGHT + context::GAP) - context::GAP)
-                .min((card.h - TOP_BAR - CHAT_ROW - 170.0).max(0.0))
+                .min(attachment_room)
         } else {
             0.0
         };
@@ -97,7 +99,7 @@ impl Parts {
         let line_h = crate::theme::AREA_LINE;
         let image_height = images::height(body.w, images)
             .min(184.0)
-            .min((card.h - TOP_BAR - CHAT_ROW - 150.0).max(0.0));
+            .min((attachment_room - context_space - 8.0).max(0.0));
         // Grow only while space remains for the transcript (including an attached question).
         let available =
             (card.h - TOP_BAR - CHAT_ROW - 108.0 - image_height - status_h - context_space)

@@ -196,13 +196,14 @@ impl App {
             return;
         };
         let language = right.highlighter.language();
+        let [old_origin, new_origin] = [left, right].map(|doc| doc.path.clone());
         let sender = self.disk.compares.results.0.clone();
         let titles = names.clone();
         self.spawn_then(UserEvent::FilesCompared, move || {
             let [old_title, new_title] = titles;
             let view = DiffView::new(
-                DiffSide::new(old_title, &old.to_string(), None, language),
-                DiffSide::new(new_title, &new.to_string(), None, language),
+                DiffSide::new(old_title, &old.to_string(), None, language).with_origin(old_origin),
+                DiffSide::new(new_title, &new.to_string(), None, language).with_origin(new_origin),
             );
             let origin = Origin::Tree;
             let _ = sender.send(Compared {

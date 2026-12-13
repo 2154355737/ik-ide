@@ -412,11 +412,15 @@ fn draw_setup(app: &mut App, frame: &mut Frame<'_>, rise: f32) {
     let clip = app.layout.editor;
     // 标题块的高度（逻辑像素）：应用名 34、说明 20，再留 2 的间隔。
     let title_h = 56.0;
-    let rows = SETUP_ROWS * SETUP_ROW;
-    let total = title_h + GAP + rows + GAP + SETUP_BUTTON_H;
+    let gap =
+        ((clip.h - title_h - SETUP_ROWS * SETUP_ROW - SETUP_BUTTON_H - 16.0) / 2.0).clamp(6.0, GAP);
+    let row_h = ((clip.h - title_h - 2.0 * gap - SETUP_BUTTON_H - 16.0) / SETUP_ROWS)
+        .clamp(32.0, SETUP_ROW);
+    let rows = SETUP_ROWS * row_h;
+    let total = title_h + gap + rows + gap + SETUP_BUTTON_H;
     let w = WIDTH.min(clip.w - 48.0).max(0.0);
     let x = (clip.x + (clip.w - w) / 2.0).round();
-    let top = (clip.y + ((clip.h - total) / 2.0 - 24.0).max(16.0) + rise).round();
+    let top = (clip.y + ((clip.h - total) / 2.0 - 24.0).max(8.0) + rise).round();
     let intro = app.motion.setup_intro.map(|clock| clock.linear());
 
     if let Some(splash) = intro.and_then(crate::app::setup::splash) {
@@ -452,12 +456,12 @@ fn draw_setup(app: &mut App, frame: &mut Frame<'_>, rise: f32) {
         let text = t!("workspace-start-setup-intro");
         ui_text_small(frame, app, about.x, about, text, p.text_dim, clip);
     });
-    y += title_h + GAP;
+    y += title_h + gap;
 
     // 第 `index` 行（内容的第 `index + 2` 项）的区域、不透明度和图标的中心。
     let line = |app: &App, index: usize| {
         let (alpha, rise) = staging(intro, index + 2);
-        let row = Rect::new(x, y + index as f32 * SETUP_ROW + rise, w, SETUP_ROW);
+        let row = Rect::new(x, y + index as f32 * row_h + rise, w, row_h);
         let icon = (row.x + 18.0, icon_center_y(app, row, app.fonts.ui));
         (row, alpha, icon)
     };
@@ -541,7 +545,7 @@ fn draw_setup(app: &mut App, frame: &mut Frame<'_>, rise: f32) {
     let (alpha, rise) = staging(intro, 10);
     let label = t!("workspace-start-setup-next");
     let width = (frame.measure(Font::ui(app.fonts.ui), label) + 32.0).round();
-    let top = y + rows + GAP + rise;
+    let top = y + rows + gap + rise;
     let button = Rect::new(x + w - 6.0 - width, top, width, SETUP_BUTTON_H);
     let action = StartAction::SetupNext;
     let hovered = app.pointer.hover == Hover::Start(action);
