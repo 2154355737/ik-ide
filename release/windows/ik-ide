@@ -1,0 +1,9 @@
+#!/usr/bin/env sh
+# Starts ik-ide from a shell. WSL finds this script through the Windows Path; ik-ide receives the
+# distribution so that absolute paths given here resolve inside it. --launcher lets ik-ide.exe start its
+# window in the background, so the command returns instead of waiting for ik-ide to exit.
+dir="$(dirname "$(dirname "$(realpath "$0")")")"
+if [ -n "$WSL_DISTRO_NAME" ]; then
+    exec "$dir/ik-ide.exe" --launcher --wsl "$WSL_DISTRO_NAME" "$@"
+fi
+exec "$dir/ik-ide.exe" --launcher "$@"

@@ -3,11 +3,7 @@ name: Release
 # Coordinate shared inputs, native builds and publication in the source ref's
 # context. Tag code must never write caches in the default branch's scope.
 #
-# The macOS jobs run on GitHub's runner unless an Avrea runner is chosen, for when GitHub's macOS
-# runners are backed up. A manual run can pick `github` or `avrea`; with `auto`, and in runs
-# started by a tag push or by "Release · Tag", the repository variable RELEASE_MACOS_RUNNER
-# decides: `avrea` selects the Avrea runner, anything else or unset keeps GitHub's. The signing
-# keys then reach the Avrea runner, so it is chosen only for a run that needs it.
+# Opt in explicitly after configuring a separate signing environment and update host.
 on:
   push:
     tags:
@@ -19,11 +15,6 @@ on:
         description: "Existing tag to dispatch; leave empty to build the selected ref"
         type: string
         default: ""
-      macos_runner:
-        description: "Runner for the macOS jobs; auto follows RELEASE_MACOS_RUNNER"
-        type: choice
-        options: [auto, github, avrea]
-        default: auto
 
 permissions:
   contents: read
@@ -36,7 +27,7 @@ jobs:
   dispatch:
     name: Dispatch release on its tag
     if: >-
-      github.repository == 'DEEIX-AI/Winc'
+      vars.IK_IDE_RELEASES_ENABLED == 'true'
       && inputs.release_tag != '' && github.ref_type != 'tag'
     runs-on: ubuntu-24.04
     permissions:
@@ -47,16 +38,15 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ inputs.release_tag }}
-          MACOS_RUNNER: ${{ inputs.macos_runner }}
         run: |
-          gh workflow run release.yml --ref "refs/tags/$RELEASE_TAG" -f macos_runner="$MACOS_RUNNER"
+          gh workflow run release.yml --ref "refs/tags/$RELEASE_TAG"
           echo "Release $RELEASE_TAG dispatched in its tag context." >> "$GITHUB_STEP_SUMMARY"
 
   prepare:
     name: Prepare shared inputs
-    # Forks have no signing secrets; the later jobs need this one and are skipped with it.
+    # Signing and publishing remain disabled until this repository opts in.
     if: >-
-      github.repository == 'DEEIX-AI/Winc'
+      vars.IK_IDE_RELEASES_ENABLED == 'true'
       && (inputs.release_tag == '' || github.ref_type == 'tag')
     uses: ./.github/workflows/release-prepare.yml
     with:
@@ -65,11 +55,7 @@ jobs:
   remote-servers:
     name: Remote servers
     needs: prepare
-    # The runner choice is described at the top of this file.
-    runs-on: >-
-      ${{ (inputs.macos_runner == 'avrea'
-      || (inputs.macos_runner != 'github' && vars.RELEASE_MACOS_RUNNER == 'avrea'))
-      && 'avrea-macos-26-8-vcpu' || 'macos-26' }}
+    runs-on: macos-26
     timeout-minutes: 30
     env:
       CARGO_INCREMENTAL: 0
@@ -90,11 +76,11 @@ jobs:
         run: cargo xtask server
       - name: Check the remote servers
         run: |
-          for binary in target/remote-server/winc-server-Linux-x86_64 target/remote-server/winc-server-Linux-aarch64; do
+          for binary in target/remote-server/ik-ide-server-Linux-x86_64 target/remote-server/ik-ide-server-Linux-aarch64; do
             # ELF: cross-built for Linux and only uploaded to hosts.
             file -b "$binary" | grep -q '^ELF 64-bit'
           done
-          darwin=target/remote-server/winc-server-Darwin
+          darwin=target/remote-server/ik-ide-server-Darwin
           file -b "$darwin-arm64" | grep -q 'Mach-O 64-bit executable arm64'
           file -b "$darwin-x86_64" | grep -q 'Mach-O 64-bit executable x86_64'
           # An empty input ends the server at once; a killed or failed process would not exit 0.
@@ -102,7 +88,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: remote-servers
-          path: target/remote-server/winc-server-*
+          path: target/remote-server/ik-ide-server-*
           compression-level: 0
           if-no-files-found: error
           overwrite: true
@@ -130,24 +116,24 @@ jobs:
         run: cargo xtask server windows
       - name: Check the remote servers
         run: |
-          for binary in target/remote-server/winc-server-Windows-x86_64 target/remote-server/winc-server-Windows-aarch64; do
+          for binary in target/remote-server/ik-ide-server-Windows-x86_64 target/remote-server/ik-ide-server-Windows-aarch64; do
             # PE executables start with "MZ".
             [ "$(head -c 2 "$binary")" = MZ ]
           done
           # Windows starts only files named .exe. An empty input ends the server at once; a killed
           # or failed process would not exit 0.
-          cp target/remote-server/winc-server-Windows-x86_64 "$RUNNER_TEMP/winc-server.exe"
-          "$RUNNER_TEMP/winc-server.exe" </dev/null
+          cp target/remote-server/ik-ide-server-Windows-x86_64 "$RUNNER_TEMP/ik-ide-server.exe"
+          "$RUNNER_TEMP/ik-ide-server.exe" </dev/null
       - uses: actions/upload-artifact@v7
         with:
           name: remote-servers-windows
-          path: target/remote-server/winc-server-*
+          path: target/remote-server/ik-ide-server-*
           compression-level: 0
           if-no-files-found: error
           overwrite: true
 
   # The packages do not carry the remote servers: the app downloads the one an SSH host needs
-  # from the update channel. They become release assets here, deployed to winc.si with the rest.
+  # from the update channel. They become release assets here, deployed to the configured update host with the rest.
   server-assets:
     name: Stage remote servers
     needs: [prepare, remote-servers, windows-servers]
@@ -185,10 +171,7 @@ jobs:
     with:
       source-sha: ${{ needs.prepare.outputs.source-sha }}
       arch: arm64
-      runner: >-
-        ${{ (inputs.macos_runner == 'avrea'
-        || (inputs.macos_runner != 'github' && vars.RELEASE_MACOS_RUNNER == 'avrea'))
-        && 'avrea-macos-26-8-vcpu' || 'macos-26' }}
+      runner: macos-26
     secrets: inherit
 
   macos-x64:
@@ -198,10 +181,7 @@ jobs:
     with:
       source-sha: ${{ needs.prepare.outputs.source-sha }}
       arch: x64
-      runner: >-
-        ${{ (inputs.macos_runner == 'avrea'
-        || (inputs.macos_runner != 'github' && vars.RELEASE_MACOS_RUNNER == 'avrea'))
-        && 'avrea-macos-26-8-vcpu' || 'macos-26' }}
+      runner: macos-26
     secrets: inherit
 
   linux-x64:
@@ -275,7 +255,7 @@ jobs:
           path: release-assets
           merge-multiple: true
       # One writer creates the draft and SHA256SUMS only after all six targets pass
-      # verification. Publishing the draft, and deploying it to winc.si, remain human steps.
+      # verification. Publishing the draft, and deploying its assets to the update host, remain human steps.
       - name: Upload release assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

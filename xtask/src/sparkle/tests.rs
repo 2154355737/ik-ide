@@ -4,8 +4,8 @@ use super::*;
 
 const TEXT: &str = r#"
 # 注释
-WINC_UPDATE_CHANNELS="global=https://dl.example.com/winc/ cn=https://dl.example.cn/winc"
-WINC_UPDATE_PUBLIC_KEY="abc+/="
+IK_IDE_UPDATE_CHANNELS="global=https://dl.example.com/winc/ cn=https://dl.example.cn/winc"
+IK_IDE_UPDATE_PUBLIC_KEY="abc+/="
 "#;
 
 // `TEXT` 中的地址前缀以 `/` 结尾，解析后必须去掉；两个通道的顺序保持不变。
@@ -26,7 +26,7 @@ fn channels_and_key_come_from_the_file_unless_the_environment_sets_them() {
     assert!(config.enabled());
 
     let env =
-        |key: &str| (key == "WINC_UPDATE_CHANNELS").then(|| "a=http://127.0.0.1:1".to_owned());
+        |key: &str| (key == "IK_IDE_UPDATE_CHANNELS").then(|| "a=http://127.0.0.1:1".to_owned());
     // 环境变量只提供通道，公钥仍然取自文本。
     let config = UpdateConfig::parse(TEXT, env);
     assert_eq!(

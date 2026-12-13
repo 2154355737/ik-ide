@@ -108,7 +108,7 @@ pub fn run() {
             return;
         }
         Ok(args) if args.version => {
-            println!("winc {}", winc_version::VERSION);
+            println!("{} {}", layout::PRODUCT_NAME, winc_version::VERSION);
             return;
         }
         Ok(args) => args,

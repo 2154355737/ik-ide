@@ -281,15 +281,11 @@ pub enum Setting {
     Updates,
     /// 「关于」页的「更新日志」：在阅读标签中打开，列出各版的更改。
     ReleaseNotes,
-    /// 「关于」页的官网链接。
-    Website,
+    /// 「关于」页的原项目链接。
+    Upstream,
     /// 「关于」页的源代码仓库（GitHub）链接。
     Repository,
-    /// 「关于」页的社区群组（Telegram）链接。
-    Community,
-    /// 「关于」页的赞助页链接。
-    Sponsor,
-    /// 「关于」页的开源许可：许可证名称，链接到许可证全文。
+    /// 「关于」页的开源许可：在阅读标签中打开许可证全文。
     License,
     /// 界面字体。
     UiFont,
@@ -727,8 +723,6 @@ pub struct SettingsLayout {
     pub separators: Vec<Rect>,
     /// 各设置行。
     pub rows: Vec<SettingRow>,
-    /// 「关于」页最下方版权与许可声明所在的行；其他页和搜索时为 `None`。
-    pub footer: Option<Rect>,
     /// 内容的总高度（像素），用于计算最大滚动量。
     pub content_h: f32,
 }
@@ -917,14 +911,6 @@ impl SettingsLayout {
             }
         }
 
-        // 「关于」页最下方：版权与许可声明，不可点击。
-        let footer = (page == SettingsPage::About && !searching).then(|| {
-            y += SETTINGS_FOOTER_GAP;
-            let line = Rect::new(x, y, group_w, SETTINGS_DESC_LINE);
-            y += SETTINGS_DESC_LINE;
-            line
-        });
-
         SettingsLayout {
             card,
             nav,
@@ -942,7 +928,6 @@ impl SettingsLayout {
             headings,
             separators,
             rows,
-            footer,
             content_h: y + scroll - body.y + SETTINGS_BOTTOM,
         }
     }

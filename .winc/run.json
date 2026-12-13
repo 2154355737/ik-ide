@@ -10,7 +10,7 @@
     },
     {
       "name": "clean",
-      "command": "mkdir -p /tmp/winc-clean && HOME=/tmp/winc-clean ./target/debug/winc --new-instance",
+      "command": "mkdir -p /tmp/ik-ide-clean && HOME=/tmp/ik-ide-clean ./target/debug/ik-ide --new-instance",
       "args": [],
       "cwd": ".",
       "env": {}

@@ -19,15 +19,22 @@ export function msiVersion(version) {
   return `${core}.${revision}`;
 }
 
-// The update channel served by winc.si. Packages and appcasts are deployed under its URL; a
-// prerelease version (with "-", such as 1.2.0-beta.1) goes to the beta channel.
+// The project must provide its own HTTPS update host. There is no upstream fallback.
 export const channelOf = (version) => version.includes("-") ? "beta" : "stable";
-export const channelBase = (version) => `https://winc.si/releases${channelOf(version) === "beta" ? "/beta" : ""}`;
+export function channelBase(version) {
+  const value = process.env.IK_IDE_UPDATE_BASE_URL;
+  if (!value || !/^https:\/\/[A-Za-z0-9.-]+(?::[0-9]+)?(?:\/[A-Za-z0-9._~/-]*)?$/.test(value)
+      || /(?:^|\.)winc\.si$/i.test(new URL(value).hostname)) {
+    throw new Error("IK_IDE_UPDATE_BASE_URL must be the independent project's HTTPS update URL");
+  }
+  const base = new URL(value).href.replace(/\/+$/, "");
+  return channelOf(version) === "beta" ? `${base}/beta` : base;
+}
 
 function releaseConfig({ version, thumbprint, key }) {
   if (thumbprint && !/^[0-9A-Fa-f]{40}$/.test(thumbprint)) throw new Error("--thumbprint must be a 40-digit SHA-1 certificate thumbprint");
   return {
-    version, channel: channelOf(version), productName: "winc", identifier: "com.deeix.winc",
+    version, channel: channelOf(version), productName: "ik-ide", identifier: "com.ki.ik-ide",
     msiVersion: msiVersion(version), certificateThumbprint: thumbprint?.toUpperCase() ?? "",
     updateChannels: `${channelOf(version)}=${channelBase(version)}`, updatePublicKey: publicKey(key),
   };
@@ -41,7 +48,7 @@ function main() {
   else process.stdout.write(`${JSON.stringify(config)}\n`);
   if (process.env.GITHUB_ENV) {
     appendFileSync(process.env.GITHUB_ENV,
-      `WINC_UPDATE_CHANNELS=${config.updateChannels}\nWINC_UPDATE_PUBLIC_KEY=${config.updatePublicKey}\n`);
+      `IK_IDE_UPDATE_CHANNELS=${config.updateChannels}\nIK_IDE_UPDATE_PUBLIC_KEY=${config.updatePublicKey}\n`);
   }
 }
 

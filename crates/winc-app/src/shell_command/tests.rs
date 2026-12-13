@@ -10,11 +10,11 @@ fn sandbox() -> (std::path::PathBuf, Placement) {
     let serial = NEXT.fetch_add(1, Ordering::Relaxed);
     let dir = std::env::temp_dir().join(format!("winc-shell-{}-{serial}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let target = dir.join("Winc.app/Contents/MacOS/winc");
+    let target = dir.join("Winc.app/Contents/MacOS/ik-ide");
     std::fs::create_dir_all(target.parent().unwrap()).unwrap();
     std::fs::write(&target, "").unwrap();
     let placement = Placement {
-        link: dir.join("bin/winc"),
+        link: dir.join("bin/ik-ide"),
         target,
     };
     (dir, placement)
@@ -28,11 +28,11 @@ fn install_creates_the_directory_and_replaces_its_own_link() {
         std::fs::read_link(&placement.link).unwrap(),
         placement.target
     );
-    assert!(!placement.link.with_file_name(".winc.tmp").exists());
+    assert!(!placement.link.with_file_name(".ik-ide.tmp").exists());
 
     // 应用移动后再次安装：指向旧位置的链接被替换。
     std::fs::remove_file(&placement.link).unwrap();
-    let old = dir.join("Old.app/Contents/MacOS/winc");
+    let old = dir.join("Old.app/Contents/MacOS/ik-ide");
     std::os::unix::fs::symlink(&old, &placement.link).unwrap();
     assert_eq!(install(&placement), Outcome::Installed);
     assert_eq!(
@@ -95,18 +95,18 @@ fn a_read_only_directory_asks_for_authorization() {
 #[test]
 fn the_authorized_script_quotes_paths() {
     let placement = Placement {
-        link: "/usr/local/bin/winc".into(),
-        target: "/Applications/Bob's \"Apps\"/winc.app/Contents/MacOS/winc".into(),
+        link: "/usr/local/bin/ik-ide".into(),
+        target: "/Applications/Bob's \"Apps\"/winc.app/Contents/MacOS/ik-ide".into(),
     };
     let command = authorized_command(&placement, true);
     assert_eq!(
         command,
         "/bin/mkdir -p /usr/local/bin && /bin/ln -sfn \
-         '/Applications/Bob'\\''s \"Apps\"/winc.app/Contents/MacOS/winc' /usr/local/bin/winc"
+         '/Applications/Bob'\\''s \"Apps\"/winc.app/Contents/MacOS/ik-ide' /usr/local/bin/ik-ide"
     );
     assert_eq!(
         authorized_command(&placement, false),
-        "/bin/rm -f /usr/local/bin/winc"
+        "/bin/rm -f /usr/local/bin/ik-ide"
     );
     // AppleScript 字符串内的反斜杠和双引号要转义。
     assert_eq!(
@@ -168,7 +168,7 @@ fn relative_links_belong_to_other_programs() {
     let (dir, placement) = sandbox();
     let bin = placement.link.parent().unwrap();
     std::fs::create_dir_all(bin).unwrap();
-    std::os::unix::fs::symlink("../Cellar/other/1.0/bin/winc", &placement.link).unwrap();
+    std::os::unix::fs::symlink("../Cellar/other/1.0/bin/ik-ide", &placement.link).unwrap();
     assert_eq!(install(&placement), Outcome::Occupied);
     assert_eq!(uninstall(&placement), Outcome::Occupied);
     assert!(std::fs::symlink_metadata(&placement.link).is_ok());
@@ -186,7 +186,7 @@ fn a_failed_install_leaves_no_temporary_link() {
     std::fs::set_permissions(bin, std::fs::Permissions::from_mode(0o555)).unwrap();
     let _ = install(&placement);
     std::fs::set_permissions(bin, std::fs::Permissions::from_mode(0o755)).unwrap();
-    assert!(std::fs::symlink_metadata(placement.link.with_file_name(".winc.tmp")).is_err());
+    assert!(std::fs::symlink_metadata(placement.link.with_file_name(".ik-ide.tmp")).is_err());
     std::fs::remove_dir_all(&dir).unwrap();
 }
 

@@ -20,12 +20,12 @@ use crate::{root, run};
 /// 主机上是 `Windows-` 加上架构（`x86_64`、`aarch64`），与 `uname` 无关。文件名不带 `.exe`：
 /// 上传到 Windows 主机时才加上。
 pub const PROGRAMS: [(&str, &str); 6] = [
-    ("x86_64-unknown-linux-musl", "winc-server-Linux-x86_64"),
-    ("aarch64-unknown-linux-musl", "winc-server-Linux-aarch64"),
-    ("aarch64-apple-darwin", "winc-server-Darwin-arm64"),
-    ("x86_64-apple-darwin", "winc-server-Darwin-x86_64"),
-    ("x86_64-pc-windows-msvc", "winc-server-Windows-x86_64"),
-    ("aarch64-pc-windows-msvc", "winc-server-Windows-aarch64"),
+    ("x86_64-unknown-linux-musl", "ik-ide-server-Linux-x86_64"),
+    ("aarch64-unknown-linux-musl", "ik-ide-server-Linux-aarch64"),
+    ("aarch64-apple-darwin", "ik-ide-server-Darwin-arm64"),
+    ("x86_64-apple-darwin", "ik-ide-server-Darwin-x86_64"),
+    ("x86_64-pc-windows-msvc", "ik-ide-server-Windows-x86_64"),
+    ("aarch64-pc-windows-msvc", "ik-ide-server-Windows-aarch64"),
 ];
 
 /// 构建好的程序所在的目录，打包脚本从这里取用。
@@ -101,8 +101,8 @@ pub fn build(only: &[String]) -> Result<PathBuf, String> {
         }
         run(&mut command)?;
         let file = match needs_windows(target) {
-            true => "winc-server.exe",
-            false => "winc-server",
+            true => "ik-ide-server.exe",
+            false => "ik-ide-server",
         };
         let program = root()
             .join("target")

@@ -65,7 +65,9 @@ fn cmd() -> String {
 /// 这两个文件不随 `cargo` 构建，由 CI 用 `release/windows/conpty.ps1` 放好后单独运行本测试。
 #[test]
 fn the_bundled_console_host_runs_when_it_is_present() {
-    let dir = Path::new(env!("CARGO_BIN_EXE_winc-pty")).parent().unwrap();
+    let dir = Path::new(env!("CARGO_BIN_EXE_ik-ide-pty"))
+        .parent()
+        .unwrap();
     let host = dir.join("OpenConsole.exe");
     if skip_under_wine() {
         return;

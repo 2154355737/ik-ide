@@ -1,48 +1,15 @@
 <p align="center">
-  <img src="./crates/winc-app/assets/icon.svg" alt="winc" width="128" />
+  <img src="./crates/winc-app/assets/icon.svg" alt="ik-ide" width="128" />
 </p>
 
-<h1 align="center">Winc</h1>
+<h1 align="center">ik-ide</h1>
 
-<p align="center">
-  更轻、更快、更顺手的桌面编辑器。
-</p>
+[English](README.md)
 
-<p align="center">
-  <a href="./README.md">English</a> | 简体中文
-</p>
+ik-ide 是以 Rust、winit 和 [CPUI](https://github.com/DEEIX-AI/cpui) 构建的桌面编辑器，独立维护自 [Winc](https://github.com/DEEIX-AI/Winc)。
 
-<p align="center">
-  <a href="https://winc.si"><img alt="Website" src="https://img.shields.io/badge/Website-winc.si-black" /></a>
-  <a href="https://discord.gg/ZKHnRwAW6a"><img alt="Discord" src="https://img.shields.io/badge/Discord-Join-5865f2?logo=discord&logoColor=white" /></a>
-  <a href="https://winc.si/zh-cn/sponsor"><img alt="Sponsor" src="https://img.shields.io/badge/Sponsor-%E2%9D%A4-ea4aaa" /></a>
-  <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/License-GPL--3.0--or--later-blue" /></a>
-  <a href="https://github.com/DEEIX-AI/cpui"><img alt="Built with CPUI" src="https://img.shields.io/badge/Built%20with-CPUI-6e40c9" /></a>
-  <img alt="Rust" src="https://img.shields.io/badge/Rust-2024-b7410e" />
-  <img alt="Platforms" src="https://img.shields.io/badge/Platforms-macOS%20%7C%20Linux%20%7C%20Windows-555" />
-</p>
-
-<p align="center">
-  <a href="https://winc.si/zh-cn/downloads"><img alt="下载 Winc" src="./.github/assets/download-zh.svg" /></a>
-</p>
-
-## 概述
-
-winc 是以 Rust 和自研界面库 [CPUI](https://github.com/DEEIX-AI/cpui) 构建的桌面编辑器：约 0.1 秒启动，打开大文件也保持轻量，每一次输入和滚动都即时响应。
-
-Winc 读作 /wɪŋk/，同 wink（眨眼）。
-
-一次眨眼约 100–400 毫秒，Winc 从冷启动到首帧显示只需 95 毫秒：眨眼之间，工作区已经就绪。
-
-| 指标 | 结果 |
-| --- | --- |
-| 冷启动到第一帧 | 95 ms |
-| 打开 100 MB 文件时的内存占用 | 35 MB |
-| 打开 3.9 GB、4100 万行的文件 | 154 ms |
-| 按键到画面更新 | 1.0 ms |
-| 滚动时每帧耗时 | 0.6 ms |
-
-在 macOS 上测得，随硬件和系统负载略有不同。
+- **维护者：** Ki · QQ 2154355737
+- **原作者：** Chenyme 和 DEEIX AI
 
 ## 功能
 
@@ -59,7 +26,7 @@ Winc 读作 /wɪŋk/，同 wink（眨眼）。
 | 远程 | SSH 远程：在 Linux、macOS 和 Windows 主机的目录中编辑、搜索、格式化、使用 Git 和终端；Windows 上可打开 WSL 发行版中的目录 |
 | 界面 | 十六套内置的浅色和深色主题，支持用 JSON 文件自定义主题，完整的英文和简体中文界面 |
 | 模块 | Git、终端、SSH 远程和 Agent 均可单独开关；首次启动时在开始页设置外观、主题和语言 |
-| 更新 | 三个平台都有签名的应用内更新，更新后可在应用内查看更新日志 |
+| 更新 | 配置 ik-ide 发布通道后可使用签名更新，更新后可在应用内查看更新日志 |
 
 触摸屏上可点按按钮和定位光标、双击选词、滑动滚动、拖动滚动条和分隔条，长按 500 毫秒打开右键菜单。Windows 上的标题栏和窗口边缘也支持触摸操作，吸附效果与鼠标一致。
 
@@ -69,46 +36,21 @@ Winc 读作 /wɪŋk/，同 wink（眨眼）。
 
 | 平台 | 要求 | 安装包 |
 | --- | --- | --- |
-| macOS | macOS 11 及以上，Apple 芯片或 Intel | 磁盘映像、Homebrew |
+| macOS | macOS 11 及以上，Apple 芯片或 Intel | 磁盘映像 |
 | Linux | x86_64 或 ARM64，glibc 2.28 及以上，X11 或 Wayland | AppImage、deb、rpm、Arch 软件源 |
-| Windows | Windows 10 1809 及以上，x86_64 或 ARM64 | NSIS、MSI、便携 ZIP、winget、Scoop |
+| Windows | Windows 10 1809 及以上，x86_64 或 ARM64 | NSIS、MSI、便携 ZIP |
 
-可从 [winc.si](https://winc.si/zh-cn/downloads) 下载，所有版本见 [GitHub Releases](https://github.com/DEEIX-AI/Winc/releases)。winc 主要在 macOS 上开发和测试。
+从下文的源代码构建步骤开始。原项目的下载站与软件包不是 ik-ide 的发布渠道。便携 ZIP 会使用 `ik-ide.exe` 旁边的 `data` 目录；其他构建使用独立的用户配置目录。
 
-macOS 上也可以通过 Homebrew 安装，安装的版本在应用内更新。
-
-```sh
-brew install --cask winc
-```
-
-Windows 上也可以通过 winget 或 Scoop 安装。winget 安装的版本在应用内更新，Scoop 安装的版本用 `scoop update winc` 更新。
-
-```powershell
-winget install DEEIX-AI.Winc
-scoop bucket add extras; scoop install extras/winc
-```
-
-在 Arch Linux 及 CachyOS、Omarchy 等基于 Arch 的发行版（x86_64）上，可从官方软件源安装 winc，之后随 `sudo pacman -Syu` 更新。
-
-```bash
-sudo pacman -S winc
-```
-
-也可以改用 winc 的签名软件源，它同时提供 Arch Linux ARM（aarch64）的包。以下命令添加该软件源并排在其他软件源之前，使 pacman 从中安装和更新 winc；已添加过的再运行一次即可调整顺序。
-
-```bash
-curl --proto '=https' --tlsv1.2 -fLO https://winc.si/releases/arch/install-arch.sh && sudo bash install-arch.sh
-```
-
-便携 ZIP 把设置和状态保存在 `winc.exe` 旁边的 `data` 目录中，没有该目录时保存在用户目录中。
+项目原有的 `.winc/` 和 `.winc-project` 格式保持兼容。系统集成登记 `ik-ide://`，也可以把旧 `winc://` 链接作为命令行参数传给 ik-ide。
 
 ## Codex
 
-使用 Codex 时，先安装支持 `app-server` 的 Codex CLI，并用 `codex login` 登录。在「设置 → Agent」启用 Agent。Winc 默认从 `PATH` 查找 `codex`；也可以填写 CLI 路径，下次启动 Codex 时使用指定的安装。打开本地文件夹后，点击状态栏的「Codex」打开聊天栏。也可在命令面板使用「Codex：切换聊天栏」或「Codex：将选区添加到聊天」。回车发送，Shift+Enter 换行。任务进行中，回车或额外的发送按钮将消息加入当前会话的队列；任务完成后按顺序发送，也可点击「立即引导」送入当前任务，或移除。停止、出错或断线后队列暂停，需手动重试。队列仅在内存中保留，不跨应用重启恢复。输入框的快捷／斜杠菜单底部还可选择已配置的 MCP 服务器和已启用的本地技能，为下一条消息插入引用。SSH 和 WSL 项目暂不支持。
+使用 Codex 时，先安装支持 `app-server` 的 Codex CLI，并用 `codex login` 登录。在「设置 → Agent」启用 Agent。ik-ide 默认从 `PATH` 查找 `codex`；也可以填写 CLI 路径，下次启动 Codex 时使用指定的安装。打开本地文件夹后，点击状态栏的「Codex」打开聊天栏。也可在命令面板使用「Codex：切换聊天栏」或「Codex：将选区添加到聊天」。回车发送，Shift+Enter 换行。任务进行中，回车或额外的发送按钮将消息加入当前会话的队列；任务完成后按顺序发送，也可点击「立即引导」送入当前任务，或移除。停止、出错或断线后队列暂停，需手动重试。队列仅在内存中保留，不跨应用重启恢复。输入框的快捷／斜杠菜单底部还可选择已配置的 MCP 服务器和已启用的本地技能，为下一条消息插入引用。SSH 和 WSL 项目暂不支持。
 
-「设置 → Agent」会列出用户 MCP 服务器和本机发现的用户、工作区技能。MCP 支持用表单新增、编辑、移除标准输入输出或 HTTP 服务器，也可直接开关。技能可以开关、移除用户覆盖，或按名称、`SKILL.md` 路径添加规则，不必编辑 TOML。该页仍提供模型默认值及项目指令、命令规则和进阶配置入口。Winc 不改变 Codex 的配置优先级、项目可信状态或会话权限，也不会因修改设置而重启正在运行的服务。
+「设置 → Agent」会列出用户 MCP 服务器和本机发现的用户、工作区技能。MCP 支持用表单新增、编辑、移除标准输入输出或 HTTP 服务器，也可直接开关。技能可以开关、移除用户覆盖，或按名称、`SKILL.md` 路径添加规则，不必编辑 TOML。该页仍提供模型默认值及项目指令、命令规则和进阶配置入口。ik-ide 不改变 Codex 的配置优先级、项目可信状态或会话权限，也不会因修改设置而重启正在运行的服务。
 
-聊天中可以查看命令进度，回复结束后仍可展开查看输出和退出码。启用终端模块、新建会话并选择「完全访问」后，可以让 Codex 在 Winc 的独立终端标签里执行 `cargo build` 等命令。受限模式仍由 Codex 沙箱执行，命令也会显示在聊天中。
+聊天中可以查看命令进度，回复结束后仍可展开查看输出和退出码。启用终端模块、新建会话并选择「完全访问」后，可以让 Codex 在 ik-ide 的独立终端标签里执行 `cargo build` 等命令。受限模式仍由 Codex 沙箱执行，命令也会显示在聊天中。
 
 打开「新会话」右侧的「会话管理」，可以继续当前文件夹中已保存的 Codex 会话。对单条会话执行「归档」后，可以在「已归档」中恢复，会话内容不会被删除。
 
@@ -117,25 +59,26 @@ curl --proto '=https' --tlsv1.2 -fLO https://winc.si/releases/arch/install-arch.
 ## 命令行
 
 ```bash
-winc .                  # 打开当前目录
-winc -a .               # 将当前目录添加到当前窗口
-winc file.rs:12:5       # 打开文件并跳到指定的行和列
-winc --wait file        # 等标签页关闭后再退出，例如作为 Git 的编辑器
-cargo build 2>&1 | winc -   # 读取标准输入
+ik-ide .                  # 打开当前目录
+ik-ide -a .               # 将当前目录添加到当前窗口
+ik-ide file.rs:12:5       # 打开文件并跳到指定的行和列
+ik-ide --wait file        # 等标签页关闭后再退出，例如作为 Git 的编辑器
+cargo build 2>&1 | ik-ide -   # 读取标准输入
 ```
 
-Homebrew、Windows 安装包、winget、Scoop，以及 deb、rpm 和 Arch 包会把 `winc` 加入 `PATH`，便携 ZIP 不会。macOS 上在菜单栏选择「Winc → 安装 winc 命令…」，或在命令面板中运行「Shell 命令：安装 winc 命令」；AppImage 请使用命令面板。
+Windows 安装包及 Linux 系统包会添加命令行入口；便携 ZIP 不会。macOS 与 AppImage 可以在命令面板安装 ik-ide 命令。
 
-macOS 上的应用由系统启动，不继承 shell 的环境变量；需要保留时使用 `winc --new-instance`。
+macOS 上的应用由系统启动，不继承 shell 的环境变量；需要保留时使用 `ik-ide --new-instance`。
 
 ## 从源代码构建
 
 需要 Rust 1.99.1，`rust-toolchain.toml` 会自动选用工具链。
 
-```bash
-cargo run --release                 # 构建并运行
-cargo run --release -- <路径>        # 打开文件或目录
+```text
+cargo build --locked -p ik-ide -p winc-pty
+cargo run --locked -p ik-ide -- --new-instance
 ```
+
 
 版本同步、签名配置和发布流程见[发布说明](release/README.md)。
 
@@ -171,54 +114,13 @@ cargo xtask bench                   # 测启动、内存、滚动，对照性能
 | `winc-i18n` | 界面文案（Fluent 语言包） |
 | `winc-version` | 产品版本号，取自 `VERSION` 文件 |
 | `winc-app` | 应用本体：窗口、事件、各个界面 |
-| `winc` | 可执行文件的入口，只调用 `winc-app` |
+| `ik-ide` | 可执行文件的入口，只调用 `winc-app` |
 | `xtask` | 开发自动化：测试、基准、打包 |
 
 ## 参与贡献
 
-欢迎贡献。提交合并请求前请阅读 [CONTRIBUTING.md](.github/CONTRIBUTING.md)，合并请求请提到 `dev` 分支。所有贡献者都要签署[贡献者许可协议](.github/CLA.md)，并遵守[行为准则](.github/CODE_OF_CONDUCT.md)。报告安全漏洞见 [SECURITY.md](.github/SECURITY.md)。
-
-## 赞助
-
-Winc 免费开源，感谢每一位赞助者。您的支持将持续投入 Winc 的开发与维护。
-
-- **个人**：爱发电按月支持，或微信扫码赞赏
-- **企业**：接受赞助与合作，来信请注明来意
-- **基础设施**：提供 CI 运行器、服务器等资源
-
-个人赞助请前往官方页面 [winc.si/sponsor](https://winc.si/sponsor)，或：
-
-<details>
-<summary>爱发电与微信赞赏码</summary>
-<br>
-
-爱发电：[afdian.com/a/chenyme](https://afdian.com/a/chenyme)
-
-<img src="https://winc.si/sponsor/wechat.jpg" alt="微信赞赏码" width="220">
-
-</details>
-
-企业与基础设施赞助请联系 [support@deeix.com](mailto:support@deeix.com) 或 [chenyme03@gmail.com](mailto:chenyme03@gmail.com)。
-
-希望列入赞助者名单？请发邮件至 [support@deeix.com](mailto:support@deeix.com)，注明昵称，可附想说的话。
-
-## 联系我们
-
-- 网站：[winc.si](https://winc.si)
-- 邮箱：[support@deeix.com](mailto:support@deeix.com)
-- Telegram：[t.me/deeix_chat](https://t.me/deeix_chat)
-- QQ 群：260867503
-- X：[@DEEIX_AI](https://x.com/DEEIX_AI)
-
-<img src="./.github/assets/qq-group.jpg" alt="QQ 群 260867503 的二维码" width="200" />
-
-## 友情链接
-
-- [CPUI](https://github.com/DEEIX-AI/cpui)
-- [Rust](https://www.rust-lang.org)
-- [DEEIX AI](https://deeix.com)
-- [LINUX DO](https://linux.do)
+欢迎贡献。提交合并请求前请阅读 [贡献指南](.github/CONTRIBUTING.md)。报告安全问题请按 [安全策略](.github/SECURITY.md) 私下联系维护者。
 
 ## 许可证
 
-winc 以 [GNU General Public License v3.0 or later](LICENSE)（GPL-3.0-or-later）授权；0.2.0 之前的版本以 Apache License 2.0 授权。另见 [NOTICE](NOTICE)。
+ik-ide 以 [GPL-3.0-or-later](LICENSE) 发布。Winc 原项目在 0.2.0 之前以 Apache License 2.0 发布。原版权及第三方声明见 [NOTICE](NOTICE)。

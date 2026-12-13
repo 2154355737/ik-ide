@@ -247,12 +247,9 @@ impl Setting {
             Setting::KeySearch => SettingControl::Search,
             Setting::Version => SettingControl::Product,
             Setting::ThemePreview => SettingControl::Preview,
-            Setting::ReleaseNotes
-            | Setting::Website
-            | Setting::Repository
-            | Setting::Community
-            | Setting::Sponsor
-            | Setting::License => SettingControl::Link,
+            Setting::ReleaseNotes | Setting::Repository | Setting::Upstream | Setting::License => {
+                SettingControl::Link
+            }
             Setting::Updates | Setting::KeyMatches => SettingControl::Button,
             Setting::ExportSettings | Setting::ImportSettings => SettingControl::Button,
         }

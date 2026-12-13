@@ -28,6 +28,8 @@ jobs:
     env:
       CARGO_INCREMENTAL: 0
       ARCH: ${{ inputs.arch }}
+      IK_IDE_UPDATE_BASE_URL: ${{ vars.IK_IDE_UPDATE_BASE_URL }}
+      IK_IDE_REPOSITORY: ${{ github.server_url }}/${{ github.repository }}
       PLATFORM: windows-${{ inputs.arch }}
       TARGET: ${{ inputs.arch == 'arm64' && 'aarch64-pc-windows-msvc' || 'x86_64-pc-windows-msvc' }}
       WATCH_TARGET: ${{ inputs.arch == 'arm64' && 'aarch64-unknown-linux-musl' || 'x86_64-unknown-linux-musl' }}
@@ -64,7 +66,7 @@ jobs:
 
       - name: Configure build
         env:
-          WINC_UPDATE_PRIVATE_KEY: ${{ secrets.WINC_UPDATE_PRIVATE_KEY }}
+          IK_IDE_UPDATE_PRIVATE_KEY: ${{ secrets.IK_IDE_UPDATE_PRIVATE_KEY }}
         run: |
           args=()
           if [[ -n "${WINDOWS_CERTIFICATE_THUMBPRINT:-}" ]]; then
@@ -72,7 +74,7 @@ jobs:
           fi
           node release/common/config.mjs "${args[@]}" --output "$RUNNER_TEMP/build-config.json"
       # The packages do not carry the remote servers. The build records their sizes and SHA-256
-      # (WINC_REMOTE_SERVERS), and the app downloads the one an SSH host needs; the remote-servers
+      # (IK_IDE_REMOTE_SERVERS), and the app downloads the one an SSH host needs; the remote-servers
       # and windows-servers jobs build them once, and the server-assets job publishes them.
       - name: Download remote servers
         uses: actions/download-artifact@v8
@@ -84,7 +86,7 @@ jobs:
         run: node release/common/servers.mjs manifest --dir target/remote-server
       - name: Compile
         run: |
-          cargo build --release --locked --target "$TARGET" -p winc -p winc-pty
+          cargo build --release --locked --target "$TARGET" -p ik-ide -p winc-pty
           cargo xtask icons "target/$TARGET/release/bundle/icons"
       # The file watcher runs inside WSL distributions. It is static and has no C code, so the
       # linker bundled with Rust is enough to build it on Windows.
@@ -115,7 +117,7 @@ jobs:
         run: ./release/windows/package.ps1 -Phase portable -Target $env:TARGET
       - name: Sign the update feed
         env:
-          WINC_UPDATE_PRIVATE_KEY: ${{ secrets.WINC_UPDATE_PRIVATE_KEY }}
+          IK_IDE_UPDATE_PRIVATE_KEY: ${{ secrets.IK_IDE_UPDATE_PRIVATE_KEY }}
         run: |
           node release/common/sign-updates.mjs --platform "$PLATFORM" --bundle "target/$TARGET/release/bundle"
           cargo test --locked --target "$TARGET" -p winc-app updates::tests::release_appcast_matches_packages -- --ignored
@@ -125,8 +127,8 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $root = "target/$env:TARGET/release"
           $files = @(
-            "$root/winc.exe"
-            "$root/winc-pty.exe"
+            "$root/ik-ide.exe"
+            "$root/ik-ide-pty.exe"
             "$root/conpty.dll"
             "$root/OpenConsole.exe"
           )

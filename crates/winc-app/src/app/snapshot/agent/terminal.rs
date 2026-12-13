@@ -171,10 +171,10 @@ fn attach_helper(app: &mut App) {
         .unwrap()
         .parent()
         .unwrap()
-        .join(format!("winc-pty{}", std::env::consts::EXE_SUFFIX));
+        .join(format!("ik-ide-pty{}", std::env::consts::EXE_SUFFIX));
     assert!(
         helper.is_file(),
-        "build winc-pty before running this integration test"
+        "build ik-ide-pty before running this integration test"
     );
     app.attach_test_terminal_helper(&helper);
 }
@@ -196,7 +196,7 @@ fn wait_result(app: &mut App, rpc: &std::sync::mpsc::Receiver<Json>) -> Json {
 }
 
 #[test]
-#[ignore = "requires a built winc-pty; starts real local commands"]
+#[ignore = "requires a built ik-ide-pty; starts real local commands"]
 fn terminal_behavior_real_helper_lifecycle_matrix_preserves_results_and_user_tabs() {
     for reuse in [false, true] {
         for close in [false, true] {
@@ -277,7 +277,7 @@ fn terminal_behavior_real_helper_lifecycle_matrix_preserves_results_and_user_tab
 }
 
 #[test]
-#[ignore = "requires a built winc-pty; starts real local commands"]
+#[ignore = "requires a built ik-ide-pty; starts real local commands"]
 fn terminal_behavior_real_helper_confirmation_and_cancellation() {
     let (mut app, rpc) = setup("terminal-confirm-real");
     app.config.agent_terminal_access = Some(AgentTerminalAccess::Confirm);
@@ -319,7 +319,7 @@ fn terminal_behavior_real_helper_confirmation_and_cancellation() {
 }
 
 #[test]
-#[ignore = "requires a built winc-pty and WINC_PTY; starts real local commands"]
+#[ignore = "requires a built ik-ide-pty and WINC_PTY; starts real local commands"]
 fn terminal_behavior_real_helper_reopens_after_auto_close() {
     let (mut app, rpc) = setup("terminal-auto-reopen");
     app.config.agent_terminal_auto_close = Some(true);
@@ -336,7 +336,7 @@ fn terminal_behavior_real_helper_reopens_after_auto_close() {
 }
 
 #[test]
-#[ignore = "requires a built winc-pty; starts real local commands"]
+#[ignore = "requires a built ik-ide-pty; starts real local commands"]
 fn terminal_behavior_real_helper_reuses_only_the_owning_chat_and_group() {
     use crate::app::terminal::Dock;
     let (mut app, rpc) = setup("terminal-chat-isolation");

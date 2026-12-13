@@ -6,10 +6,13 @@ use std::sync::OnceLock;
 
 pub use winc_backend::local::{create_temporary, replace_file, sync_dir, sync_file};
 
-/// 便携数据目录的名称，位于 `winc.exe` 所在的目录中（见 [`portable_dir`]）。
+/// 便携数据目录的名称，位于 `ik-ide.exe` 所在的目录中（见 [`portable_dir`]）。
 const PORTABLE_DIR: &str = "data";
 
-/// 返回便携版的数据目录：Windows 上 `winc.exe` 所在的目录中有 `data` 目录时为该目录，否则为
+/// 保存用户配置与状态的产品专用目录名。
+pub(crate) const DATA_DIR: &str = "ik-ide";
+
+/// 返回便携版的数据目录：Windows 上 `ik-ide.exe` 所在的目录中有 `data` 目录时为该目录，否则为
 /// `None`。结果在首次调用时确定。
 ///
 /// 存在时配置、状态、未保存内容的备份、崩溃日志和单实例锁都放在其中，不写入用户目录。只在
@@ -73,9 +76,9 @@ pub(crate) fn config_dir() -> Option<PathBuf> {
 ///
 /// 各平台按自己的约定：
 ///
-/// - macOS：`~/Library/Caches/winc`
-/// - Linux：`$XDG_CACHE_HOME/winc`，未设置时为 `~/.cache/winc`
-/// - Windows：`%LOCALAPPDATA%\winc\cache`（不随账户漫游）
+/// - macOS：`~/Library/Caches/ik-ide`
+/// - Linux：`$XDG_CACHE_HOME/ik-ide`，未设置时为 `~/.cache/ik-ide`
+/// - Windows：`%LOCALAPPDATA%\ik-ide\cache`（不随账户漫游）
 ///
 /// 便携版放在便携数据目录的 `cache` 中（见 [`portable_dir`]）。
 pub fn cache_dir() -> Option<PathBuf> {
@@ -84,16 +87,16 @@ pub fn cache_dir() -> Option<PathBuf> {
     }
     let home = || std::env::var_os("HOME").map(PathBuf::from);
     if cfg!(target_os = "macos") {
-        home().map(|home| home.join("Library").join("Caches").join("winc"))
+        home().map(|home| home.join("Library").join("Caches").join(DATA_DIR))
     } else if cfg!(target_os = "windows") {
         std::env::var_os("LOCALAPPDATA")
             .map(PathBuf::from)
             .or_else(home)
-            .map(|dir| dir.join("winc").join("cache"))
+            .map(|dir| dir.join(DATA_DIR).join("cache"))
     } else {
         xdg_dir("XDG_CACHE_HOME")
             .or_else(|| home().map(|home| home.join(".cache")))
-            .map(|dir| dir.join("winc"))
+            .map(|dir| dir.join(DATA_DIR))
     }
 }
 
@@ -113,17 +116,17 @@ pub(crate) fn user_config_dir() -> Option<PathBuf> {
         home().map(|home| {
             home.join("Library")
                 .join("Application Support")
-                .join("winc")
+                .join(DATA_DIR)
         })
     } else if cfg!(target_os = "windows") {
         std::env::var_os("APPDATA")
             .map(PathBuf::from)
             .or_else(home)
-            .map(|dir| dir.join("winc"))
+            .map(|dir| dir.join(DATA_DIR))
     } else {
         xdg_dir("XDG_CONFIG_HOME")
             .or_else(|| home().map(|home| home.join(".config")))
-            .map(|dir| dir.join("winc"))
+            .map(|dir| dir.join(DATA_DIR))
     }
 }
 

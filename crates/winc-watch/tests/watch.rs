@@ -19,7 +19,7 @@ fn scratch(name: &str) -> PathBuf {
 #[test]
 fn reports_changes_and_exits_when_winc_goes_away() {
     let dir = scratch("reports");
-    let mut child = Command::new(env!("CARGO_BIN_EXE_winc-watch"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_ik-ide-watch"))
         .arg(&dir)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -49,7 +49,7 @@ fn reports_changes_and_exits_when_winc_goes_away() {
 #[test]
 fn a_missing_directory_is_an_error() {
     let dir = scratch("missing").join("none");
-    let status = Command::new(env!("CARGO_BIN_EXE_winc-watch"))
+    let status = Command::new(env!("CARGO_BIN_EXE_ik-ide-watch"))
         .arg(dir)
         .stdin(Stdio::null())
         .stdout(Stdio::null())

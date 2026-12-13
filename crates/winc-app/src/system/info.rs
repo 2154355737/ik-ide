@@ -6,7 +6,7 @@
 /// 返回复制到剪贴板的版本信息，每项一行，例如：
 ///
 /// ```text
-/// Winc 0.1.970 (arm64)
+/// ik-ide 0.1.970 (arm64)
 /// macOS 15.1
 /// ```
 ///
@@ -18,7 +18,11 @@ pub fn report(display: Option<&str>) -> String {
         std::env::var("XDG_CURRENT_DESKTOP").ok().as_deref(),
         display,
     );
-    let mut report = format!("Winc {}\n{system}", crate::layout::version_label());
+    let mut report = format!(
+        "{} {}\n{system}",
+        crate::layout::PRODUCT_NAME,
+        crate::layout::version_label()
+    );
     if let Some(desktop) = desktop.filter(|_| cfg!(target_os = "linux")) {
         report.push_str(&format!(" ({desktop})"));
     }

@@ -28,7 +28,7 @@ struct Member {
 /// （`cpui-render`，不是内部包）。
 /// 新增内部依赖时必须在此登记。
 const LAYERS: &[(&str, &[&str])] = &[
-    ("winc", &["winc-app"]),
+    ("ik-ide", &["winc-app"]),
     (
         "winc-app",
         &[

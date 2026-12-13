@@ -2,7 +2,7 @@
 //! （`installer`）检查新版本，下载核对后安装。其他安装方式（deb、rpm、Arch 包、Windows 便携版）
 //! 同样检查，找到新版本时只提醒，由下载页或包管理器取得（[`Delivery`]）。
 //!
-//! 更新通道和 EdDSA 公钥在构建时由 `WINC_UPDATE_CHANNELS`、`WINC_UPDATE_PUBLIC_KEY` 给出，两者
+//! 更新通道和 EdDSA 公钥在构建时由 `IK_IDE_UPDATE_CHANNELS`、`IK_IDE_UPDATE_PUBLIC_KEY` 给出，两者
 //! 都有才启用；应用在启动后 [`FIRST_CHECK`]、之后每隔 [`CHECK_INTERVAL`] 检查一次。用户选择
 //! 状态栏的提示后才下载（[`install`]），核对长度和签名后提示重新启动（[`restart`]）。
 
@@ -79,7 +79,7 @@ struct Hooks {
 pub enum Delivery {
     /// 由应用下载、核对后安装：AppImage 和 Windows 的安装包。
     Install,
-    /// 由 pacman 从 Winc 的软件源更新：Arch 包。
+    /// 由 pacman 从 ik-ide 的软件源更新：Arch 包。
     Pacman,
     /// 由 Scoop 更新：Scoop 装的 Windows 便携版。
     Scoop,
@@ -93,7 +93,7 @@ struct Updater {
     feeds: Vec<String>,
     /// 核对签名用的公钥。
     key: VerifyingKey,
-    /// 由应用自己更新的安装路径：AppImage 文件，或安装包安装的 `winc.exe`；其他安装方式为
+    /// 由应用自己更新的安装路径：AppImage 文件，或安装包安装的 `ik-ide.exe`；其他安装方式为
     /// `None`，只提醒。
     target: Option<PathBuf>,
     /// 找到新版本以后怎样取得它。
@@ -132,8 +132,8 @@ pub fn start(
     state: impl Fn(UpdateState) + Send + Sync + 'static,
     tick: impl Fn() + Send + 'static,
 ) -> bool {
-    let feeds = feeds(option_env!("WINC_UPDATE_CHANNELS").unwrap_or_default());
-    let Some(key) = option_env!("WINC_UPDATE_PUBLIC_KEY").and_then(public_key) else {
+    let feeds = feeds(option_env!("IK_IDE_UPDATE_CHANNELS").unwrap_or_default());
+    let Some(key) = option_env!("IK_IDE_UPDATE_PUBLIC_KEY").and_then(public_key) else {
         return false;
     };
     if feeds.is_empty() {
@@ -193,11 +193,11 @@ pub fn delivery() -> Option<Delivery> {
 )]
 fn from_pacman() -> bool {
     cfg!(unix)
-        && std::env::current_exe().is_ok_and(|exe| exe == Path::new("/usr/bin/winc"))
+        && std::env::current_exe().is_ok_and(|exe| exe == Path::new("/usr/bin/ik-ide"))
         && std::fs::read_dir("/var/lib/pacman/local").is_ok_and(|entries| {
             entries
                 .flatten()
-                .any(|entry| entry.file_name().to_string_lossy().starts_with("winc-"))
+                .any(|entry| entry.file_name().to_string_lossy().starts_with("ik-ide-"))
         })
 }
 

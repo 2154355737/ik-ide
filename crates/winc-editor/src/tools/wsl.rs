@@ -364,7 +364,7 @@ pub(crate) fn watch_helper() -> Option<PathBuf> {
     if let Some(path) = std::env::var_os("WINC_WATCH") {
         return Some(path.into());
     }
-    let path = std::env::current_exe().ok()?.parent()?.join("winc-watch");
+    let path = std::env::current_exe().ok()?.parent()?.join("ik-ide-watch");
     path.exists().then_some(path)
 }
 

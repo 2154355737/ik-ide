@@ -104,17 +104,29 @@ impl App {
         !matches!(*self.link.shared.update_state.borrow(), UpdateState::Off)
     }
 
-    /// 打开「关于」页的链接 `setting`：更新日志在阅读标签中打开，其余的在浏览器中打开，打不开
+    /// 打开「关于」页的链接 `setting`：更新日志和许可证在阅读标签中打开，外部链接在浏览器中打开，打不开
     /// 时在状态栏说明原因。
     pub(in crate::app) fn settings_open_link(&mut self, setting: Setting) {
         self.settings.selected = setting;
         if setting == Setting::ReleaseNotes {
             return self.settings_open_release_notes();
         }
+        if setting == Setting::License {
+            const LICENSE: &str = include_str!("../../../../../LICENSE");
+            self.close_settings();
+            self.editor.show_reading(
+                t!("settings-license"),
+                winc_editor::Reading::Ready(format!("~~~~text\n{LICENSE}\n~~~~\n").into()),
+            );
+            self.set_focus(Focus::Editor);
+            self.relayout();
+            self.request_redraw();
+            return;
+        }
         let Some(url) = crate::layout::about_link(setting) else {
             return;
         };
-        if let Err(e) = crate::system::open_url(&url) {
+        if let Err(e) = crate::system::open_url(url) {
             self.notify(
                 NoticeKind::Error,
                 t!("settings-link-open-failed", error = e.to_string()),
@@ -167,8 +179,10 @@ impl App {
             UpdateState::Downloading(..) => {}
             _ => match crate::updates::delivery() {
                 Some(Delivery::Download) => {
-                    let page = crate::release_notes::downloads(winc_i18n::locale());
-                    if let Err(e) = crate::system::open_url(page) {
+                    let Some(page) = crate::release_notes::releases_page() else {
+                        return;
+                    };
+                    if let Err(e) = crate::system::open_url(&page) {
                         self.notify(
                             NoticeKind::Error,
                             t!("preview-markdown-link-open-failed", error = e.to_string()),

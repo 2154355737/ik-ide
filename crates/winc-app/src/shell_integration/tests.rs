@@ -72,7 +72,7 @@ impl Registry for Fake {
 fn menu() -> Menu<'static> {
     let (file, folder) = menu_labels(true);
     Menu {
-        exe: Path::new(r"C:\Program Files\Winc\winc.exe"),
+        exe: Path::new(r"C:\Program Files\ik-ide\ik-ide.exe"),
         file,
         folder,
     }
@@ -126,11 +126,11 @@ fn listing_the_file_types_keeps_other_programs_entries() {
     }
     assert_eq!(registry.value(CHOICES, "FileTypes"), Some("1"));
 
-    // 去掉：只删 Winc 的那一项，别的程序的留着；空了的项一并去掉。
+    // 去掉：只删 ik-ide 的那一项，别的程序的留着；空了的项一并去掉。
     set_types(&mut registry, false);
     assert!(!types_on(&registry));
     assert_eq!(registry.value(json, "other.json"), Some(""));
-    assert_eq!(registry.value(json, "winc.JSON"), None);
+    assert_eq!(registry.value(json, "ik-ide.JSON"), None);
     assert!(!registry.has_key(false, r"Software\Classes\.MD\OpenWithProgids"));
     assert!(!registry.has_key(false, r"Software\Classes\.MD"));
     // 记为关：安装程序默认会列入，升级时据此保持关着。

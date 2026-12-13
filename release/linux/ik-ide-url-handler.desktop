@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=ik-ide
+Comment=Open ik-ide:// links in ik-ide
+Exec=ik-ide %u
+Icon=ik-ide
+Type=Application
+NoDisplay=true
+Terminal=false
+MimeType=x-scheme-handler/ik-ide;

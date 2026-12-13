@@ -180,12 +180,12 @@ fn the_launcher_flag_is_recorded_and_dropped_when_relaunching() {
 /// `winc://file/<绝对路径>[:行[:列]]` 链接：百分号编码解码，忽略查询和片段，Windows 盘符路径去掉
 /// 开头的斜杠；没有盘符的 Windows 路径、编码不完整的链接报错，不当作文件名。
 #[test]
-fn winc_links_open_files_at_a_line() {
+fn ik_ide_and_legacy_winc_links_open_files_at_a_line() {
     // 绝对路径：Windows 上带盘符，链接写作 `winc://file/C:/…`。
     let (url, dir) = if cfg!(windows) {
-        ("winc://file/C:/no/such", "C:/no/such")
+        ("ik-ide://file/C:/no/such", "C:/no/such")
     } else {
-        ("winc://file/no/such", "/no/such")
+        ("ik-ide://file/no/such", "/no/such")
     };
     assert_eq!(
         link(&format!("{url}/a%20b.rs:12:3?windowId=1#x")),
@@ -194,7 +194,7 @@ fn winc_links_open_files_at_a_line() {
     // 路径末尾没有位置时，片段可以是行号锚点。
     let anchored = link(&format!("{url}/a.rs#L10-L20")).unwrap();
     assert_eq!(anchored.pos, lines(10, 20));
-    let upper = url.replacen("winc", "WINC", 1);
+    let upper = url.replacen("ik-ide", "IK-IDE", 1);
     assert_eq!(
         link(&format!("{upper}/dir")),
         Some(at(&format!("{dir}/dir"), None, None))
@@ -215,8 +215,11 @@ fn winc_links_open_files_at_a_line() {
     ] {
         assert_eq!(link(&bad), None, "{bad}");
     }
-    let parsed = args(&[&format!("{url}/a.rs:2")]).unwrap();
-    assert_eq!(parsed.targets, [at(&format!("{dir}/a.rs"), Some(1), None)]);
+    let expected = [at(&format!("{dir}/a.rs"), Some(1), None)];
+    for url in [url.to_owned(), url.replacen("ik-ide", "winc", 1)] {
+        let parsed = args(&[&format!("{url}/a.rs:2")]).unwrap();
+        assert_eq!(parsed.targets, expected);
+    }
     assert!(args(&[&format!("{url}/%zz")]).is_err());
 }
 

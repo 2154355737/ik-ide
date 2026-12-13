@@ -1,0 +1,10 @@
+# Nemo action, installed to /usr/share/nemo/actions. Text files only, as in ik-ide-open-file.desktop.
+[Nemo Action]
+Name=Open with ik-ide
+Name[zh_CN]=通过 ik-ide 打开
+Comment=Open the selected files in ik-ide
+Comment[zh_CN]=在 ik-ide 中打开所选文件
+Exec=ik-ide %F
+Icon-Name=ik-ide
+Selection=notnone
+Mimetypes=text/plain;

@@ -183,7 +183,7 @@ impl Setting {
             // 各键的归属合在 `vim.handleKeys` 一项中，逐键改写和恢复默认。
             S::VimKey(_) => return None,
             S::AddFixLanguage | S::Version | S::Updates | S::ReleaseNotes => return None,
-            S::Website | S::Repository | S::Community | S::Sponsor | S::License => return None,
+            S::Repository | S::Upstream | S::License => return None,
             S::KeySearch => return None,
             S::Keymap
             | S::KeyMatches
@@ -313,10 +313,8 @@ impl Setting {
             Setting::MarkdownImageName => t!("settings-markdown-image-name"),
             Setting::CheckUpdates => t!("settings-check-updates"),
             Setting::Version => t!("settings-version"),
-            Setting::Website => t!("settings-website"),
+            Setting::Upstream => t!("settings-upstream"),
             Setting::Repository => "GitHub",
-            Setting::Community => "Telegram",
-            Setting::Sponsor => t!("settings-sponsor"),
             Setting::License => t!("settings-license"),
             Setting::Updates => t!("settings-updates"),
             Setting::ReleaseNotes => t!("settings-release-notes"),

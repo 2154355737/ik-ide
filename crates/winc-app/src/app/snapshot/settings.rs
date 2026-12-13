@@ -590,3 +590,46 @@ fn subagents_settings_roundtrip_roles_limits_and_preserve_other_config() {
     );
     shoot_if_asked(&mut app, "codex-subagent-settings");
 }
+
+#[test]
+fn about_preserves_the_original_credit_and_reads_the_license_offline() {
+    use crate::layout::{PRODUCT_NAME, ProductParts, about_link, about_value, legal_line};
+
+    let mut app = blank_app(false);
+    app.open_settings();
+    app.settings.motion = None;
+    app.settings_show_page(SettingsPage::About);
+    let layout = app.settings_layout();
+    let row = layout.row(Setting::Version).unwrap().row;
+    let parts = ProductParts::new(row);
+    assert!(parts.maintainer.y >= parts.version.bottom());
+    assert!(parts.maintainer.bottom() <= parts.legal.y);
+    assert!(parts.legal.bottom() <= row.bottom());
+    assert_eq!(PRODUCT_NAME, "ik-ide");
+    let maintainer = winc_i18n::t!("settings-about-maintainer");
+    assert!(maintainer.contains("Ki · QQ 2154355737"));
+    let legal = legal_line();
+    for attribution in ["Chenyme", "DEEIX AI", "GPL-3.0-or-later"] {
+        assert!(legal.contains(attribution));
+    }
+    assert_eq!(
+        about_value(Setting::License).as_deref(),
+        Some("GPL-3.0-or-later")
+    );
+    assert_eq!(
+        about_link(Setting::Upstream),
+        Some("https://github.com/DEEIX-AI/Winc")
+    );
+    assert_eq!(about_link(Setting::License), None);
+
+    app.settings.selected = Setting::License;
+    app.settings_scroll_into_view();
+    click_part(&mut app, SettingsPart::Link(Setting::License));
+    assert!(!app.settings.open);
+    assert!(matches!(
+        app.editor.active().unwrap().reading.as_ref(),
+        Some(winc_editor::Reading::Ready(text))
+            if text.contains("GNU GENERAL PUBLIC LICENSE")
+            && text.contains("END OF TERMS AND CONDITIONS")
+    ));
+}

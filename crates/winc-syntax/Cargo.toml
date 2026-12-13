@@ -5,8 +5,6 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 license.workspace = true
-repository.workspace = true
-homepage.workspace = true
 
 [dependencies]
 # 词法分析。精确锁定版本：升级会改变各语言的着色和续扫状态，需要对照新旧结果后再升级。

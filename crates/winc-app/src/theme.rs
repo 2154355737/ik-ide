@@ -838,8 +838,6 @@ pub const SETTINGS_INSET: f32 = 14.0;
 pub const SETTINGS_GROUP_GAP: f32 = 16.0;
 /// 最后一组下方的留白。
 pub const SETTINGS_BOTTOM: f32 = 24.0;
-/// 「关于」页最后一组与下方版权声明之间的距离。
-pub const SETTINGS_FOOTER_GAP: f32 = 24.0;
 /// 一行的高度（名称下方没有说明文字时）。
 pub const SETTINGS_ROW: f32 = 40.0;
 /// 名称下方还有一行说明文字时的行高。
@@ -849,9 +847,8 @@ pub const SETTINGS_ROW_TALL: f32 = 54.0;
 /// 可见内容的右缘与组内分隔线的右端对齐，开关、分段控件、按钮这类有底色的控件右缘也对齐到
 /// 该处；悬停底色因此比可见内容向右多出这段边距。
 pub const SETTINGS_GLYPH_PAD: f32 = 8.0;
-/// 「关于」页顶部产品信息一行的高度：上方留白 20、图标、间隔 10、名称一行 28、间隔 2、版本号
-/// 一行 24，下方留白 16。
-pub const SETTINGS_PRODUCT_H: f32 = 164.0;
+/// 「关于」页顶部产品卡片的高度：图标、名称、版本和两行署名。
+pub const SETTINGS_PRODUCT_H: f32 = 188.0;
 /// 「关于」页顶部产品图标的边长（逻辑像素）。
 pub const SETTINGS_LOGO: f32 = 64.0;
 /// 说明文字折成多行时，每多一行增加的行高：说明文字的行距。

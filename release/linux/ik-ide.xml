@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- ik-ide's project file type, installed to /usr/share/mime/packages so that file managers open
+     .winc-project files with ik-ide (ik-ide.desktop lists the type) and show its document icon,
+     installed as hicolor/scalable/mimetypes/application-x-ik-ide-project.svg. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-ik-ide-project">
+    <comment>ik-ide project</comment>
+    <comment xml:lang="zh_CN">ik-ide 项目</comment>
+    <sub-class-of type="application/json"/>
+    <icon name="application-x-ik-ide-project"/>
+    <glob pattern="*.winc-project" weight="40"/>
+  </mime-type>
+</mime-info>

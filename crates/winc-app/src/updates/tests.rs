@@ -128,10 +128,10 @@ fn the_newest_item_for_this_architecture_wins() {
 fn a_verified_download_replaces_the_appimage() {
     use std::os::unix::fs::PermissionsExt;
 
-    let dir = std::env::temp_dir().join(format!("winc-update-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("ik-ide-update-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let appimage = dir.join("winc.AppImage");
+    let appimage = dir.join("ik-ide.AppImage");
     std::fs::write(&appimage, b"old version").unwrap();
     std::fs::set_permissions(&appimage, std::fs::Permissions::from_mode(0o700)).unwrap();
     let new = dir.join("served.bin");
@@ -240,7 +240,7 @@ fn the_first_verified_feed_wins() {
 }
 
 /// 生成本机试用的更新源：把 `WINC_DEMO_PAYLOAD` 作为版本 9.9.9 放进 `WINC_DEMO_FEED` 目录，配上
-/// 用测试密钥签好的 appcast，并打印构建时要设的 `WINC_UPDATE_PUBLIC_KEY`。
+/// 用测试密钥签好的 appcast，并打印构建时要设的 `IK_IDE_UPDATE_PUBLIC_KEY`。
 #[test]
 #[ignore = "生成试用的更新源，手动运行"]
 fn demo_feed() {
@@ -257,7 +257,7 @@ fn demo_feed() {
     let feed = appcast(&[item_xml("9.9.9", arch, &url, payload.len(), &signature)]);
     std::fs::write(dir.join(FEED_FILE), sign_feed(&feed, &key)).unwrap();
     println!(
-        "WINC_UPDATE_PUBLIC_KEY={}",
+        "IK_IDE_UPDATE_PUBLIC_KEY={}",
         encode_base64(key.verifying_key().as_bytes())
     );
 }

@@ -306,16 +306,6 @@ fn draw_body(app: &mut App, frame: &mut Frame<'_>, layout: &SettingsLayout) -> O
         caret = caret.or(draw_row(app, frame, row, body));
     }
 
-    // 「关于」页最下方的版权与许可声明：小号淡色，居中；放不下时在末尾截短。
-    if let Some(line) = layout.footer {
-        let size = app.fonts.ui_small;
-        let text = crate::layout::legal_line();
-        let text = ellipsize(frame, &text, size, line.w);
-        let w = frame.measure(Font::ui(size), &text);
-        let x = (line.x + (line.w - w) / 2.0).round();
-        ui_text_small(frame, app, x, line, &text, p.text_dim, body);
-    }
-
     // 窗口太矮、内容放不下时，右侧有一条细滚动条，滚动时或鼠标移到右边缘时显示。
     let page = app.settings.selected.page() as u64;
     let thumb = settings_thumb(body, app.settings.scroll, layout.max_scroll());
@@ -751,7 +741,7 @@ fn draw_link(app: &App, frame: &mut Frame<'_>, row: &SettingRow, clip: Rect) {
     }
     let right = area.right() - SETTINGS_GLYPH_PAD;
     let center = (right - 4.5, area.y + area.h / 2.0);
-    if row.setting == Setting::ReleaseNotes {
+    if matches!(row.setting, Setting::ReleaseNotes | Setting::License) {
         icons::chevron(frame, center, 6.5, Direction::Right, p.text_dim, clip);
     } else {
         icons::external(frame, center, p.text_dim, clip);
@@ -804,6 +794,19 @@ fn draw_product(app: &mut App, frame: &mut Frame<'_>, row: &SettingRow, clip: Re
     }
     let x = (area.x + (area.w - w) / 2.0).round();
     ui_text(frame, app, x, area, &text, p.text_muted, clip);
+
+    let legal = crate::layout::legal_line();
+    let size = app.fonts.ui_small;
+    let credits = [
+        (parts.maintainer, t!("settings-about-maintainer")),
+        (parts.legal, legal.as_str()),
+    ];
+    for (line, text) in credits {
+        let text = ellipsize(frame, text, size, line.w);
+        let w = frame.measure(Font::ui(size), &text);
+        let x = (line.x + (line.w - w) / 2.0).round();
+        ui_text_small(frame, app, x, line, &text, p.text_muted, clip);
+    }
 }
 
 /// 找到新版本 `version` 时的说明：不由应用自己更新的安装写明从哪里取得。
@@ -949,7 +952,7 @@ fn draw_field(app: &mut App, frame: &mut Frame<'_>, row: &SettingRow, clip: Rect
         Setting::TerminalShell | Setting::HostShell => {
             (None, t!("settings-terminal-shell-placeholder"))
         }
-        Setting::HostServerDir => (app.host_value(row.setting), "~/.winc-server"),
+        Setting::HostServerDir => (app.host_value(row.setting), "~/.ik-ide-server"),
         Setting::HostEnv(_) => (app.host_value(row.setting), ""),
         Setting::AddHostEnv => (None, t!("settings-host-env-placeholder")),
         Setting::Proxy => (None, t!("settings-proxy-placeholder")),

@@ -7,7 +7,7 @@ Actions=openWithWinc;
 X-KDE-Priority=TopLevel
 
 [Desktop Action openWithWinc]
-Name=Open with Winc
-Name[zh_CN]=通过 Winc 打开
-Icon=winc
-Exec=winc %F
+Name=Open with ik-ide
+Name[zh_CN]=通过 ik-ide 打开
+Icon=ik-ide
+Exec=ik-ide %F

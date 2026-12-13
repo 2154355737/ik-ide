@@ -1,4 +1,4 @@
-//! 更新日志：更新之后第一次启动时提示，按需从发布站点读取，在阅读标签中显示。
+//! 更新日志：更新之后第一次启动时提示，使用随应用内置的日志，在阅读标签中显示。
 
 use winc_config::{State, compare_versions};
 use winc_editor::Reading;
@@ -62,28 +62,19 @@ impl App {
         );
     }
 
-    /// 打开「更新日志」标签并在后台读取：标签先显示正在读取，取回后换成 `scope` 范围内的各版
-    /// （见 [`App::show_release_notes`]）。
-    ///
-    /// 没有事件循环（测试）时只打开标签，不请求网络。
+    /// 打开「更新日志」标签，显示随应用发布的日志，不发起网络请求。
     pub(in crate::app) fn open_release_notes(&mut self, scope: Scope) {
         let title = t!("workspace-release-notes-title");
-        let index = self.editor.show_reading(title, Reading::Loading);
+        let current = winc_version::VERSION;
+        let missing = t!("workspace-release-notes-missing", version = current);
+        let notes = release_notes::load(winc_i18n::locale(), &scope, &missing);
+        let reading = notes.map_or(Reading::Failed, |notes| Reading::Ready(notes.into()));
+        let index = self.editor.show_reading(title, reading);
         self.release_notes.tab = Some(self.editor.documents[index].id);
-        self.release_notes.scope = scope.clone();
+        self.release_notes.scope = scope;
         self.set_focus(Focus::Editor);
         self.relayout();
         self.request_redraw();
-        let Some(proxy) = self.link.proxy.clone() else {
-            return;
-        };
-        let locale = winc_i18n::locale();
-        let current = winc_version::VERSION;
-        let missing = t!("workspace-release-notes-missing", version = current);
-        winc_editor::background::spawn_blocking(move || {
-            let notes = release_notes::load(locale, &scope, &missing);
-            let _ = proxy.send_event(UserEvent::ReleaseNotes(notes));
-        });
     }
 
     /// 重新读取更新日志，范围与上一次相同。
@@ -97,19 +88,6 @@ impl App {
         id.is_some() && id == self.release_notes.tab
     }
 
-    /// 把取回的更新日志 `notes` 换入「更新日志」标签，不切换标签；为 `None`（未能读取）时标签
-    /// 中说明原因。标签在读取期间已经关闭时不再打开。
-    pub(in crate::app) fn show_release_notes(&mut self, notes: Option<String>) {
-        let reading = notes.map_or(Reading::Failed, |notes| Reading::Ready(notes.into()));
-        let Some(tab) = self.release_notes.tab else {
-            return;
-        };
-        if self.editor.update_reading(tab, reading) {
-            self.relayout();
-            self.request_redraw();
-        }
-    }
-
     /// 设置的「更新日志」：关闭设置，在阅读标签中打开全部版本。
     pub(in crate::app) fn settings_open_release_notes(&mut self) {
         self.close_settings();
@@ -118,8 +96,10 @@ impl App {
 
     /// 在浏览器中打开完整的更新日志。
     pub(in crate::app) fn open_release_notes_page(&mut self) {
-        let page = release_notes::page(winc_i18n::locale());
-        if let Err(e) = crate::system::open_url(page) {
+        let Some(page) = release_notes::releases_page() else {
+            return;
+        };
+        if let Err(e) = crate::system::open_url(&page) {
             self.notify(
                 NoticeKind::Error,
                 t!("preview-markdown-link-open-failed", error = e.to_string()),

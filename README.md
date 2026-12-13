@@ -1,48 +1,15 @@
 <p align="center">
-  <img src="./crates/winc-app/assets/icon.svg" alt="winc" width="128" />
+  <img src="./crates/winc-app/assets/icon.svg" alt="ik-ide" width="128" />
 </p>
 
-<h1 align="center">Winc</h1>
+<h1 align="center">ik-ide</h1>
 
-<p align="center">
-  A lighter, faster, more comfortable desktop editor.
-</p>
+[简体中文](README.zh-CN.md)
 
-<p align="center">
-  English | <a href="./README.zh-CN.md">简体中文</a>
-</p>
+ik-ide is a Rust desktop editor built with winit and [CPUI](https://github.com/DEEIX-AI/cpui) and maintained independently from [Winc](https://github.com/DEEIX-AI/Winc).
 
-<p align="center">
-  <a href="https://winc.si"><img alt="Website" src="https://img.shields.io/badge/Website-winc.si-black" /></a>
-  <a href="https://discord.gg/ZKHnRwAW6a"><img alt="Discord" src="https://img.shields.io/badge/Discord-Join-5865f2?logo=discord&logoColor=white" /></a>
-  <a href="https://winc.si/sponsor"><img alt="Sponsor" src="https://img.shields.io/badge/Sponsor-%E2%9D%A4-ea4aaa" /></a>
-  <a href="./LICENSE"><img alt="License" src="https://img.shields.io/badge/License-GPL--3.0--or--later-blue" /></a>
-  <a href="https://github.com/DEEIX-AI/cpui"><img alt="Built with CPUI" src="https://img.shields.io/badge/Built%20with-CPUI-6e40c9" /></a>
-  <img alt="Rust" src="https://img.shields.io/badge/Rust-2024-b7410e" />
-  <img alt="Platforms" src="https://img.shields.io/badge/Platforms-macOS%20%7C%20Linux%20%7C%20Windows-555" />
-</p>
-
-<p align="center">
-  <a href="https://winc.si/downloads"><img alt="Download Winc" src="./.github/assets/download-en.svg" /></a>
-</p>
-
-## Overview
-
-winc is a desktop editor built with Rust and [CPUI](https://github.com/DEEIX-AI/cpui), our own UI toolkit. It starts in about a tenth of a second, stays light with large files open, and responds to every keystroke and scroll at once.
-
-Winc is pronounced /wɪŋk/, like *wink*. 
-
-A blink takes 100–400 ms; Winc goes from a cold start to its first frame in 95 ms, ready in the wink of an eye.
-
-| Measure | Result |
-| --- | --- |
-| Cold start to first frame | 95 ms |
-| Memory with a 100 MB file open | 35 MB |
-| Opening a 3.9 GB file with 41 million lines | 154 ms |
-| Keystroke to frame | 1.0 ms |
-| Frame time while scrolling | 0.6 ms |
-
-Measured on macOS; results vary with hardware and system load.
+- **Maintainer:** Ki · QQ 2154355737
+- **Original authors:** Chenyme and DEEIX AI
 
 ## Features
 
@@ -59,7 +26,7 @@ Measured on macOS; results vary with hardware and system load.
 | Remote | SSH remote: edit, search, format, use Git, and open terminals in folders on Linux, macOS and Windows hosts; on Windows, open folders in WSL distributions |
 | Interface | Sixteen built-in light and dark themes, your own themes from JSON files, and a complete interface in English and Simplified Chinese |
 | Modules | Git, the terminal, SSH remote, and Agent can be toggled separately; the start page sets up appearance, theme, and language on first launch |
-| Updates | Signed in-app updates on all three platforms, with the release notes shown after each update |
+| Updates | Signed in-app updates when an ik-ide release channel is configured, with the release notes shown after each update |
 
 On touchscreens, tap to press buttons and place the caret, double-tap to select a word, swipe to scroll, drag scrollbars and dividers, and hold for 500 ms to open the context menu. On Windows, the title bar and window edges also respond to touch, with the same snapping as the mouse.
 
@@ -69,46 +36,21 @@ Image, SVG, and PDF previews zoom with Ctrl (⌘ on macOS) and the wheel, a pinc
 
 | Platform | Requirements | Package |
 | --- | --- | --- |
-| macOS | macOS 11 or later, Apple silicon or Intel | Disk image, Homebrew |
+| macOS | macOS 11 or later, Apple silicon or Intel | Disk image |
 | Linux | x86_64 or ARM64, glibc 2.28 or later, X11 or Wayland | AppImage, deb, rpm, Arch repository |
-| Windows | Windows 10 1809 or later, x86_64 or ARM64 | NSIS, MSI, portable ZIP, winget, Scoop |
+| Windows | Windows 10 1809 or later, x86_64 or ARM64 | NSIS, MSI, portable ZIP |
 
-Download winc from [winc.si](https://winc.si/downloads); every version is on [GitHub Releases](https://github.com/DEEIX-AI/Winc/releases). winc is developed and tested mainly on macOS.
+Start with the source build below. The upstream download site and packages do not distribute ik-ide. A portable ZIP uses the `data` directory beside `ik-ide.exe`; other builds use a separate user profile.
 
-On macOS, winc is also available through Homebrew, and Homebrew installs update in the app.
-
-```sh
-brew install --cask winc
-```
-
-On Windows, winc is also available through winget and Scoop. winget installs update in the app; Scoop installs update with `scoop update winc`.
-
-```powershell
-winget install DEEIX-AI.Winc
-scoop bucket add extras; scoop install extras/winc
-```
-
-On Arch Linux and Arch-based distributions such as CachyOS and Omarchy (x86_64), install winc from the official repository; it then updates with `sudo pacman -Syu`.
-
-```bash
-sudo pacman -S winc
-```
-
-To use the signed winc repository instead, which also serves Arch Linux ARM (aarch64), run this command. It adds the repository ahead of the others so that pacman installs and updates winc from it; running it again reorders an earlier setup.
-
-```bash
-curl --proto '=https' --tlsv1.2 -fLO https://winc.si/releases/arch/install-arch.sh && sudo bash install-arch.sh
-```
-
-The portable ZIP keeps settings and state in the `data` folder beside `winc.exe`. Without that folder, they are kept in the user profile.
+Existing `.winc/` and `.winc-project` formats are supported. Installers register `ik-ide://`; the command line also accepts old `winc://` links.
 
 ## Codex
 
-Install the Codex CLI with `app-server` support and sign in with `codex login`. Enable Agent in Settings → Agent. Winc looks for `codex` on `PATH` by default; set the Codex CLI path to use a specific installation the next time Codex starts. Open a local folder, then click Codex in the status bar. The command palette also has **Codex: Toggle Chat** and **Codex: Add Selection to Chat**. Enter sends; Shift+Enter adds a line. While a task is running, Enter or the additional send button queues the message in that chat. Queued messages run in order after completion; choose **Steer now** to send one into the current turn, or remove it. Stop, errors and disconnects pause the queue until an explicit retry. The queue is kept in memory, not across app restarts. The composer’s quick/slash menu also lists configured MCP servers and enabled installed skills; selecting one inserts a reference for the next message. SSH and WSL projects are not supported.
+Install the Codex CLI with `app-server` support and sign in with `codex login`. Enable Agent in Settings → Agent. ik-ide looks for `codex` on `PATH` by default; set the Codex CLI path to use a specific installation the next time Codex starts. Open a local folder, then click Codex in the status bar. The command palette also has **Codex: Toggle Chat** and **Codex: Add Selection to Chat**. Enter sends; Shift+Enter adds a line. While a task is running, Enter or the additional send button queues the message in that chat. Queued messages run in order after completion; choose **Steer now** to send one into the current turn, or remove it. Stop, errors and disconnects pause the queue until an explicit retry. The queue is kept in memory, not across app restarts. The composer’s quick/slash menu also lists configured MCP servers and enabled installed skills; selecting one inserts a reference for the next message. SSH and WSL projects are not supported.
 
-Settings → Agent lists user MCP servers and locally discovered user and workspace skills. Use the MCP form to add, edit, enable, or remove a standard I/O or HTTP server. Toggle a skill, remove its user override, or add a rule by name or `SKILL.md` path without editing TOML. The page also provides model defaults and shortcuts to instructions, command rules, and advanced configuration. Winc does not change Codex's configuration precedence, project trust, or per-chat permissions, and does not restart an active server when you edit these settings.
+Settings → Agent lists user MCP servers and locally discovered user and workspace skills. Use the MCP form to add, edit, enable, or remove a standard I/O or HTTP server. Toggle a skill, remove its user override, or add a rule by name or `SKILL.md` path without editing TOML. The page also provides model defaults and shortcuts to instructions, command rules, and advanced configuration. ik-ide does not change Codex's configuration precedence, project trust, or per-chat permissions, and does not restart an active server when you edit these settings.
 
-Chat shows command progress and keeps the output and exit code available after the reply. In a new chat with **Full Access** and the Terminal module enabled, Codex can run a command such as `cargo build` in a dedicated Winc terminal tab. Ask it to use the IDE terminal. Restricted modes keep using Codex's sandbox; these commands still appear in chat.
+Chat shows command progress and keeps the output and exit code available after the reply. In a new chat with **Full Access** and the Terminal module enabled, Codex can run a command such as `cargo build` in a dedicated ik-ide terminal tab. Ask it to use the IDE terminal. Restricted modes keep using Codex's sandbox; these commands still appear in chat.
 
 **Manage sessions**, next to **New chat**, lists saved Codex sessions for the current folder. Open a session to continue it, or use **Archive** to move it to **Archived**. **Restore** moves it back without deleting the conversation.
 
@@ -117,27 +59,28 @@ Choose a model and permission mode below the input before sending. **Workspace**
 ## Command Line
 
 ```bash
-winc .                  # open the current folder
-winc -a .               # add the current folder to the current window
-winc file.rs:12:5       # open a file at a line and column
-winc --wait file        # wait until the tab closes, for example as the Git editor
-cargo build 2>&1 | winc -   # read standard input
+ik-ide .                  # open the current folder
+ik-ide -a .               # add the current folder to the current window
+ik-ide file.rs:12:5       # open a file at a line and column
+ik-ide --wait file        # wait until the tab closes, for example as the Git editor
+cargo build 2>&1 | ik-ide -   # read standard input
 ```
 
-Homebrew, the Windows installers, winget, Scoop, and the deb, rpm, and Arch packages put `winc` on `PATH`; the portable ZIP does not. On macOS, choose **Winc → Install winc Command…** in the menu bar or run **Shell Command: Install winc Command** from the command palette; for the AppImage, use the command palette.
+Windows installers and Linux system packages add the command to PATH; portable ZIPs do not. On macOS and AppImage, install the ik-ide command from the command palette.
 
-On macOS the app is launched by the system and does not inherit the environment of your shell. Run `winc --new-instance` to keep it.
+On macOS the app is launched by the system and does not inherit the environment of your shell. Run `ik-ide --new-instance` to keep it.
 
 ## Building from Source
 
-winc builds with Rust 1.99.1; `rust-toolchain.toml` selects the toolchain automatically.
+ik-ide builds with Rust 1.99.1; `rust-toolchain.toml` selects the toolchain automatically.
 
-```bash
-cargo run --release                 # build and run
-cargo run --release -- <path>       # open a file or folder
+```text
+cargo build --locked -p ik-ide -p winc-pty
+cargo run --locked -p ik-ide -- --new-instance
 ```
 
-For versioning, signing configuration and release workflows, see [Releasing winc](release/README.md).
+
+For versioning, signing configuration and release workflows, see [Releasing ik-ide](release/README.md).
 
 ## Development
 
@@ -171,54 +114,13 @@ The workspace is split into crates by responsibility:
 | `winc-i18n` | Interface strings (Fluent bundles) |
 | `winc-version` | The product version, read from the `VERSION` file |
 | `winc-app` | The application: windows, events, and views |
-| `winc` | The executable's entry point, which only calls into `winc-app` |
+| `ik-ide` | The executable's entry point, which only calls into `winc-app` |
 | `xtask` | Development automation: tests, benchmarks, and packaging |
 
 ## Contributing
 
-Contributions are welcome. Please read [CONTRIBUTING.md](.github/CONTRIBUTING.md) before you open a pull request, and open it against the `dev` branch. All contributors sign the [Contributor License Agreement](.github/CLA.md) and follow the [Code of Conduct](.github/CODE_OF_CONDUCT.md). To report a vulnerability, see [SECURITY.md](.github/SECURITY.md).
-
-## Sponsorship
-
-Winc is free and open source. Thank you to every sponsor: your support goes into developing and maintaining Winc.
-
-- **Individuals:** monthly on Afdian, or once with WeChat Pay
-- **Companies:** open to sponsorship and partnerships; please say what you have in mind when you write
-- **Infrastructure:** CI runners, servers and other resources
-
-To sponsor as an individual, visit [winc.si/sponsor](https://winc.si/sponsor), or:
-
-<details>
-<summary>Afdian and WeChat Pay</summary>
-<br>
-
-Afdian: [afdian.com/a/chenyme](https://afdian.com/a/chenyme)
-
-<img src="https://winc.si/sponsor/wechat.jpg" alt="WeChat Pay QR code" width="220">
-
-</details>
-
-For company or infrastructure sponsorship, write to [support@deeix.com](mailto:support@deeix.com) or [chenyme03@gmail.com](mailto:chenyme03@gmail.com).
-
-Want to be listed as a sponsor? Email [support@deeix.com](mailto:support@deeix.com) your name, and a message if you like.
-
-## Contact
-
-- Website: [winc.si](https://winc.si)
-- Email: [support@deeix.com](mailto:support@deeix.com)
-- Telegram: [t.me/deeix_chat](https://t.me/deeix_chat)
-- QQ group: 260867503
-- X: [@DEEIX_AI](https://x.com/DEEIX_AI)
-
-<img src="./.github/assets/qq-group.jpg" alt="QR code for QQ group 260867503" width="200" />
-
-## Links
-
-- [CPUI](https://github.com/DEEIX-AI/cpui)
-- [Rust](https://www.rust-lang.org)
-- [DEEIX AI](https://deeix.com)
-- [LINUX DO](https://linux.do)
+Read the [contribution guide](.github/CONTRIBUTING.md) before opening a pull request. For security reports, contact the maintainer privately as described in the [security policy](.github/SECURITY.md).
 
 ## License
 
-winc is licensed under the [GNU General Public License, version 3](LICENSE) or (at your option) any later version. Versions before 0.2.0 were released under the Apache License, Version 2.0. See [NOTICE](NOTICE).
+ik-ide is distributed under [GPL-3.0-or-later](LICENSE). Upstream Winc versions before 0.2.0 were released under Apache License 2.0. See [NOTICE](NOTICE) for the original copyright and third-party notices.

@@ -210,8 +210,8 @@ fn listening(args: Vec<OsString>, out: &mut dyn Write) -> io::Result<u8> {
 
 /// 准备粘贴到终端的文件的存放目录，输出它的路径。
 ///
-/// Windows 上是 `%LOCALAPPDATA%\winc\paste`，其他系统上是 `$XDG_CACHE_HOME/winc/paste`（没有设置时
-/// 为 `~/.cache/winc/paste`）。顺便删掉 7 天前传上来的文件，目录不会越积越大。
+/// Windows 上是 `%LOCALAPPDATA%\ik-ide\paste`，其他系统上是 `$XDG_CACHE_HOME/ik-ide/paste`（没有设置时
+/// 为 `~/.cache/ik-ide/paste`）。顺便删掉 7 天前传上来的文件，目录不会越积越大。
 fn paste_dir(_: Vec<OsString>, out: &mut dyn Write) -> io::Result<u8> {
     const KEEP: Duration = Duration::from_secs(7 * 24 * 60 * 60);
     #[cfg(windows)]
@@ -222,7 +222,7 @@ fn paste_dir(_: Vec<OsString>, out: &mut dyn Write) -> io::Result<u8> {
         Some(base) => base,
         None => home()?.join(".cache"),
     };
-    let dir = base.join("winc").join("paste");
+    let dir = base.join("ik-ide").join("paste");
     std::fs::create_dir_all(&dir)?;
     #[cfg(unix)]
     {

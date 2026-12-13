@@ -132,7 +132,7 @@ impl App {
             return;
         }
         let Some(path) = helper_path() else {
-            eprintln!("winc: 未找到 winc-pty（开发环境下请先运行 cargo build -p winc-pty）");
+            eprintln!("winc: 未找到 ik-ide-pty（开发环境下请先运行 cargo build -p winc-pty）");
             self.terminal.error = Some(winc_i18n::t!("terminal-helper-missing").into());
             return;
         };
@@ -1076,8 +1076,8 @@ impl App {
     }
 }
 
-/// 辅助进程的路径：环境变量 `WINC_PTY` 指定的，否则是和主程序放在一起的 `winc-pty`（Windows 上
-/// 是 `winc-pty.exe`；安装包中是 `Contents/MacOS/winc-pty`，开发时是 `target/debug/winc-pty`）。
+/// 辅助进程的路径：环境变量 `WINC_PTY` 指定的，否则是和主程序放在一起的 `ik-ide-pty`（Windows 上
+/// 是 `ik-ide-pty.exe`；安装包中是 `Contents/MacOS/ik-ide-pty`，开发时是 `target/debug/ik-ide-pty`）。
 #[allow(
     clippy::disallowed_methods,
     reason = "只访问本机：辅助进程与主程序在同一目录"
@@ -1089,7 +1089,7 @@ fn helper_path() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let path = exe
         .parent()?
-        .join(format!("winc-pty{}", std::env::consts::EXE_SUFFIX));
+        .join(format!("ik-ide-pty{}", std::env::consts::EXE_SUFFIX));
     path.exists().then_some(path)
 }
 
@@ -1392,7 +1392,7 @@ pub(super) fn terminal_ssh_args(at: &winc_backend::Location) -> Vec<String> {
 
 /// 内置终端中指明开出它的应用的变量：值是该应用监听的地址，带着它运行的 `winc --wait` 在该
 /// 应用里打开文件。
-pub(crate) const TERMINAL_ENV: &str = "WINC_TERMINAL";
+pub(crate) const TERMINAL_ENV: &str = "IK_IDE_TERMINAL";
 
 /// 返回给终端的环境变量；`prompt` 为假时加上 `WINC_PROMPT=0`，`python` 不加载环境时加上
 /// `WINC_PYTHON=0`，加载用户选择的环境时用 `WINC_PYTHON_ENV` 写明环境的目录；集成脚本据此决定

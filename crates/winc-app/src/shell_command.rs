@@ -70,13 +70,13 @@ pub(crate) fn placement() -> Option<Placement> {
     }
 }
 
-/// macOS：程序位于 `.app` 内时链接到 `/usr/local/bin/winc`，该目录在系统默认的 `PATH`
+/// macOS：程序位于 `.app` 内时链接到 `/usr/local/bin/ik-ide`，该目录在系统默认的 `PATH`
 /// （`/etc/paths`）中。
 #[cfg(target_os = "macos")]
 fn macos_placement(exe: &std::path::Path) -> Option<Placement> {
     bundle_of(exe)?;
     Some(Placement {
-        link: "/usr/local/bin/winc".into(),
+        link: "/usr/local/bin/ik-ide".into(),
         target: exe.to_path_buf(),
     })
 }
@@ -111,11 +111,11 @@ pub(crate) fn current_appimage() -> Option<std::path::PathBuf> {
     appimage_of(&exe, appdir.as_deref(), appimage.as_deref())
 }
 
-/// AppImage：链接到用户目录的 `~/.local/bin/winc`（XDG 约定的用户可执行文件目录），不需要授权。
+/// AppImage：链接到用户目录的 `~/.local/bin/ik-ide`（XDG 约定的用户可执行文件目录），不需要授权。
 #[cfg(target_os = "linux")]
 fn appimage_placement(appimage: &std::path::Path, home: &std::path::Path) -> Option<Placement> {
     (appimage.is_absolute() && home.is_absolute()).then(|| Placement {
-        link: home.join(".local/bin/winc"),
+        link: home.join(".local/bin/ik-ide"),
         target: appimage.to_path_buf(),
     })
 }
@@ -126,7 +126,7 @@ fn appimage_placement(appimage: &std::path::Path, home: &std::path::Path) -> Opt
 /// 视为可替换，这类链接是应用移动后的遗留。
 #[cfg(unix)]
 fn is_ours(placement: &Placement, found: &std::path::Path) -> bool {
-    let bundled = found.ends_with("Contents/MacOS/winc");
+    let bundled = found.ends_with("Contents/MacOS/ik-ide");
     let appimage = found.extension().is_some_and(|e| e == "AppImage");
     found.is_absolute() && (found == placement.target || bundled || appimage || !found.exists())
 }
@@ -143,7 +143,7 @@ pub(crate) fn install(placement: &Placement) -> Outcome {
         Ok(_) => return Outcome::Occupied,
         Err(_) => {}
     }
-    let temporary = link.with_file_name(".winc.tmp");
+    let temporary = link.with_file_name(".ik-ide.tmp");
     let create = || {
         if let Some(dir) = link.parent() {
             std::fs::create_dir_all(dir)?;

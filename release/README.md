@@ -1,13 +1,11 @@
-# Releasing winc
+# Releasing ik-ide
 
-Every merge into `main` is a release. It creates the annotated tag `v<version>`, explicitly
-dispatches the Release workflow on that tag, builds six native targets, and assembles one
-**draft** GitHub Release. A maintainer reviews and publishes the draft. No platform job uploads
-directly to a Release.
+The release workflows are disabled by default. In this repository, set
+`IK_IDE_RELEASES_ENABLED=true` and `IK_IDE_UPDATE_BASE_URL` to your own HTTPS update directory.
+Use ik-ide signing keys; do not reuse the upstream service or signing credentials.
 
-Raise the version on `dev` before opening the pull request into `main`: its "Release version" check
-fails while the version is already tagged, and a push to `main` with such a version fails instead
-of releasing it again. To retry a failed build, rerun the Release workflow on the existing tag.
+Once enabled, a push to `main` with a new `VERSION` creates `v<version>` and builds a draft
+GitHub Release. Review and publish the draft manually. To retry, run Release on the existing tag.
 
 ## Layout
 
@@ -45,7 +43,7 @@ version tag is not recreated; rerun the Release workflow on that tag to retry a 
 
 ## Signing configuration
 
-Apart from the update key, names are identical to DEEIX Chat. Store private values as **Secrets**
+Store private values as **Secrets**
 of the `release` environment (**Settings → Environments → release**), not as repository Secrets,
 Variables or committed files. The environment admits only `v*` tags and needs a maintainer's
 approval, so a workflow changed on a branch cannot read the keys. Each release run waits for that
@@ -53,30 +51,30 @@ approval before the platform builds start, and the Arch repository run waits aga
 
 | Secrets | Purpose |
 | --- | --- |
-| `WINC_UPDATE_PRIVATE_KEY` | Required: contents of a current Sparkle exported key file, base64 encoding a 32-byte Ed25519 seed |
+| `IK_IDE_UPDATE_PRIVATE_KEY` | Required: contents of a current Sparkle exported key file, base64 encoding a 32-byte Ed25519 seed |
 | `SIGN_AND_NOTARIZE_SCRIPT_URL`, `SIGN_AND_NOTARIZE_BASE_URL`, `SIGN_AND_NOTARIZE_API_TOKEN`, `SIGN_AND_NOTARIZE_HELPER_URL` | Optional external Apple signing provider; configure all four together |
 | `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_ID`, `APPLE_PASSWORD` | Optional local Apple Developer ID provider; certificate is a base64-encoded P12 |
 | `WINDOWS_CERTIFICATE`, `WINDOWS_CERTIFICATE_PASSWORD` | Optional Windows Authenticode provider; certificate is a base64-encoded PFX |
 
-The four external signing Secrets already configured for Winc retain their original names and
-meaning. A complete external provider takes priority over local Apple credentials. Partial provider
+A complete external signing provider takes priority over local Apple credentials. Partial provider
 configuration fails; with no Apple provider, packages are ad-hoc signed. Without a Windows
 certificate, installers are unsigned. Updater signatures remain mandatory on every platform.
 
-`WINC_UPDATE_PRIVATE_KEY` is a **Sparkle seed** that signs every update package and appcast. Store
+`IK_IDE_UPDATE_PRIVATE_KEY` is a **Sparkle seed** that signs every update package and appcast. Store
 it in the `release` environment; it is never shared with other projects. With the pinned Sparkle
-tools, generate a dedicated Winc key and export it using
-`generate_keys --account com.deeix.winc`, followed by
-`generate_keys --account com.deeix.winc -x <private-key-file>`. Use the exported file's contents as
+tools, generate a dedicated ik-ide key and export it using
+`generate_keys --account com.ki.ik-ide`, followed by
+`generate_keys --account com.ki.ik-ide -x <private-key-file>`. Use the exported file's contents as
 the Secret; do not commit it. Older 96-byte Sparkle exports are rejected.
 Keep this key across releases: an installed application trusts the public key embedded in its build.
 
-The build derives `WINC_UPDATE_PUBLIC_KEY` from that seed and `WINC_UPDATE_CHANNELS` from the
-version (see below). Neither needs a repository Variable.
+The build derives `IK_IDE_UPDATE_PUBLIC_KEY` from that seed and `IK_IDE_UPDATE_CHANNELS` from
+`IK_IDE_UPDATE_BASE_URL` and the version. A release build sets `IK_IDE_REPOSITORY` to its own
+repository for the About and Releases links.
 
 ## Artifacts and updates
 
-| Platform | Release filenames, prefixed with `Winc-<version>-` |
+| Platform | Release filenames, prefixed with `ik-ide-<version>-` |
 | --- | --- |
 | macOS Apple silicon | `macos-arm64.dmg` |
 | macOS Intel | `macos-x64.dmg` |
@@ -86,9 +84,9 @@ version (see below). Neither needs a repository Variable.
 | Windows ARM64 | `windows-arm64-setup.exe`, `windows-arm64.msi`, `windows-arm64-portable.zip` |
 
 All packages include the terminal helper. They do not include the remote servers, the programs
-Winc uploads to an SSH host. The **Remote servers** jobs build them once for every host system, each
-build records their sizes and SHA-256 (`WINC_REMOTE_SERVERS`, from `release/common/servers.mjs`),
-and they become six release assets of their own, `winc-server-<version>-<system>`
+ik-ide uploads to an SSH host. The **Remote servers** jobs build them once for every host system, each
+build records their sizes and SHA-256 (`IK_IDE_REMOTE_SERVERS`, from `release/common/servers.mjs`),
+and they become six release assets of their own, `ik-ide-server-<version>-<system>`
 (`Linux-x86_64`, `Linux-aarch64`, `Darwin-arm64`, `Darwin-x86_64`, `Windows-x86_64`,
 `Windows-aarch64`). When a host lacks the current server, the app looks for it in its install
 location (or `WINC_SERVER_DIR`, for a distribution that packages the servers itself), then in its
@@ -102,8 +100,8 @@ rpmbuild derives the glibc requirement, and the window system libraries loaded a
 required by soname, so it installs on Fedora 40 or newer, RHEL 8 or newer and openSUSE Tumbleweed;
 it is installed into AlmaLinux 8, which has glibc 2.28, as part of the build. Debian and RPM
 prerelease versions use `~` so the final release sorts after its betas.
-Stable `X.Y.Z` releases also include `winc-<version>-1-x86_64.pkg.tar.zst` and
-`winc-<version>-1-aarch64.pkg.tar.zst`, each built from the Linux binaries of its architecture.
+Stable `X.Y.Z` releases also include `ik-ide-<version>-1-x86_64.pkg.tar.zst` and
+`ik-ide-<version>-1-aarch64.pkg.tar.zst`, each built from the Linux binaries of its architecture.
 Arch Linux ARM has no official container image, so the aarch64 package is built and verified in
 one imported from its root filesystem, whose signature is checked against the fingerprint of its
 build system key. The Arch packages use pacman for updates.
@@ -116,84 +114,25 @@ portable zip are downloads only. Installs that cannot update themselves (deb, rp
 package, the portable zip) still read their platform's appcast and only notify: the update button
 opens the downloads page, or suggests `pacman -Syu` for the Arch package. `SHA256SUMS` covers the assets assembled before publication.
 
-### Windows package managers
+### Update channel
 
-Both read the published GitHub Release; neither is built here.
-
-- **winget** (`DEEIX-AI.Winc`): the manifest lives in microsoft/winget-pkgs; this repository does
-  not submit new versions to it. The installers update themselves, so winget only sees the newer
-  version.
-- **Scoop** (`winc`, in the Extras bucket): the manifest lives in ScoopInstaller/Extras and its bot
-  follows new releases. It depends on these names staying as they are: the tag `v<version>`, the
-  asset `Winc-<version>-windows-x64-portable.zip`, `SHA256SUMS`, and `winc.exe`, `bin\winc.cmd` and
-  the `data` folder inside the zip. Scoop keeps `data` across versions. A Scoop install does not
-  update itself: it finds Scoop's record beside `winc.exe` and tells the user to run
-  `scoop update winc`.
-
-### Update channel (winc.si)
-
-The workflows only produce these files; winc.si deploys them and serves the update channel. The
-contract between the two:
-
-| Version | Channel URL built into the app |
-| --- | --- |
-| Release, such as `1.2.0` | `https://winc.si/releases` |
-| Prerelease, such as `1.2.0-beta.1` | `https://winc.si/releases/beta` |
-
-The app reads `<channel URL>/appcast-<platform>.xml`, and each appcast's download URLs are
-`<channel URL>/<file name>`. To ship a version, deploy its appcasts and the files they list to that
-URL, together with its six `winc-server-<version>-<system>` files. Keep the servers of every
-released version there: an installed version downloads its own servers whenever it meets a new
-kind of host, and cannot connect to one without them. Appcasts are signed, so winc.si must serve
-them unchanged. The channel URL is defined once, in `channelBase` in `release/common/config.mjs`.
-
-The in-app release notes are not part of a channel. The app reads
-`https://winc.si/releases/notes/<language>.md` (`en.md`, `zh-cn.md`) when the user opens them;
-winc.si generates these files from its changelog. Each release starts with a `## <version> · <date>`
-line, which the app uses to pick the releases to show (`crates/winc-app/src/release_notes.rs`).
+Serve stable files under `IK_IDE_UPDATE_BASE_URL` and prerelease files under
+`IK_IDE_UPDATE_BASE_URL/beta`. Deploy signed appcasts with the assets they list, and retain
+`ik-ide-server-<version>-<system>` for installed versions. The workflows create artifacts; they
+do not deploy them. The in-app update notes come from `release/notes/en.md` and
+`release/notes/zh-cn.md`. Prepend each release with a `## <version> · <date>` heading.
 
 Windows NSIS installations are per-user; MSI installations are per-machine and use the fixed
-UpgradeCode `00FDC6A5-D527-59AE-B4A5-E051B25222F3`. Do not change it between releases. Each installer
-writes `winc-installation` beside the executable. The updater selects the matching NSIS/MSI
-enclosure, verifies its signature, waits for the app to exit, installs silently, and restarts only
-when requested. MSI updates request elevation when required. Portable Windows and deb installations
-continue to use manual or package-manager updates.
+UpgradeCode `4AB556DF-9EC2-58E4-8D10-96C0971339B4`. Keep the code stable across releases.
+The updater uses the `ik-ide-installation` marker to select and verify the correct installer.
 
-### Arch repository (winc.si)
+### Arch repository
 
-The **Release · Sign Arch repository** workflow stages `deeix-ai-winc` after a stable GitHub
-Release is published. Add the following secrets to the `release` environment.
-
-| Name | Value |
-| --- | --- |
-| `WINC_ARCH_SIGNING_PRIVATE_KEY` | Passphrase-protected OpenPGP signing key exported with `gpg --armor --export-secret-keys <fingerprint>` |
-| `WINC_ARCH_SIGNING_PASSPHRASE` | Passphrase for the Arch signing key |
-| `WINC_ARCH_SIGNING_FINGERPRINT` | Full 40-digit uppercase fingerprint without spaces |
-
-After signing succeeds, download `winc-arch-repo-<tag>.zip` from the release's Assets and deploy its
-contents under `https://winc.si/releases/arch/`. Deploy releases in version order. Upload the
-versioned package and its signature before publishing the indexes and matching signatures together.
-Use the generated installer and publish the full fingerprint on the download page after verifying
-the first deployment.
-
-For local signing, set the same fingerprint and run `bash release/linux/arch/prepare-repo.sh --tag
-v1.2.3 --out target/winc-arch-v1.2.3` on an Arch machine with the signing key and an authenticated `gh`.
-
-On x86_64 Arch Linux, aarch64 Arch Linux ARM or an Arch-based distribution (CachyOS, EndeavourOS,
-Omarchy and others that set `ID_LIKE=arch` or ship `/etc/arch-release`), download and run the
-installer to configure the signed repository and install Winc. The installer places the repository
-ahead of the others in `/etc/pacman.conf`, because pacman takes a package from the first repository
-that has it and Arch's `extra` repository also ships winc; running it again moves an existing entry
-there. It then runs a full system upgrade and prompts for confirmation.
-
-```bash
-curl --proto '=https' --tlsv1.2 -fL -o install-arch.sh \
-  https://winc.si/releases/arch/install-arch.sh
-sudo bash ./install-arch.sh
-```
-
-Once the repository is configured, install with `sudo pacman -Syu winc` and update with
-`sudo pacman -Syu`.
+The signing workflow is also opt-in. Set `WINC_ARCH_SIGNING_PRIVATE_KEY`,
+`WINC_ARCH_SIGNING_PASSPHRASE`, and `WINC_ARCH_SIGNING_FINGERPRINT` in the release environment,
+using an ik-ide-specific OpenPGP key. Deploy the signed archive under
+`IK_IDE_UPDATE_BASE_URL/arch`, uploading package files before publishing the indexes and matching
+signatures. The generated installer pins the independent URL and signing fingerprint.
 
 ## Verification and publication
 

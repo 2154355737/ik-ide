@@ -16,13 +16,13 @@ use winc_i18n::t;
 
 /// 构建时记下的各个系统的服务进程：以空白分隔的 `系统:字节数:SHA-256`，SHA-256 为小写十六进制。
 /// 由发布流程在构建前给出（`release/common/servers.mjs`）。
-const MANIFEST: Option<&str> = option_env!("WINC_REMOTE_SERVERS");
+const MANIFEST: Option<&str> = option_env!("IK_IDE_REMOTE_SERVERS");
 
 /// 指定服务进程所在目录的环境变量；未设置时在安装位置中查找（见 [`server_dirs`]）。
 const SERVER_DIR: &str = "WINC_SERVER_DIR";
 
 /// 服务进程的文件名前缀，其后是它所运行的系统（写法见 [`Program::system`]）。
-const SERVER_PREFIX: &str = "winc-server-";
+const SERVER_PREFIX: &str = "ik-ide-server-";
 
 /// 下载一个服务进程最多等待的时间（秒）：程序有 1 到 3 MB。
 const DOWNLOAD_TIMEOUT: u64 = 300;
@@ -97,7 +97,7 @@ pub(super) fn is_system(name: &str) -> bool {
 ///
 /// 环境变量 [`SERVER_DIR`] 指定时只看它。否则是本程序所在的目录（Windows 的安装目录和便携版、
 /// 开发时的构建目录），以及各系统安装包中放置数据文件的位置：macOS 应用包的 `Resources`，
-/// Linux 上与 `bin` 并列的 `lib/winc`。
+/// Linux 上与 `bin` 并列的 `lib/ik-ide`。
 fn server_dirs() -> Vec<PathBuf> {
     if let Some(dir) = std::env::var_os(SERVER_DIR) {
         return vec![PathBuf::from(dir)];
@@ -111,7 +111,7 @@ fn server_dirs() -> Vec<PathBuf> {
         if cfg!(target_os = "macos") {
             dirs.push(prefix.join("Resources"));
         } else if cfg!(unix) {
-            dirs.push(prefix.join("lib/winc"));
+            dirs.push(prefix.join("lib/ik-ide"));
         }
     }
     dirs
@@ -224,7 +224,7 @@ fn read(path: &Path, listed: &Listed) -> Option<Vec<u8>> {
 ///
 /// 这个构建没有更新通道、下载失败或内容不对时返回给用户看的原因。
 fn download(listed: &Listed) -> Result<Vec<u8>, String> {
-    let channels = option_env!("WINC_UPDATE_CHANNELS").unwrap_or_default();
+    let channels = option_env!("IK_IDE_UPDATE_CHANNELS").unwrap_or_default();
     let url =
         server_url(channels, &listed.system).ok_or_else(|| t!("workspace-remote-no-server"))?;
     let content = crate::web::fetch(&url, DOWNLOAD_TIMEOUT, Some(listed.size))
@@ -236,7 +236,7 @@ fn download(listed: &Listed) -> Result<Vec<u8>, String> {
 }
 
 /// 返回系统 `system` 的服务进程在更新通道中的地址：通道（`channels` 中的第一个，写法见
-/// `updates::feeds`）下的 `winc-server-<版本>-<系统>`。没有通道时返回 `None`。
+/// `updates::feeds`）下的 `ik-ide-server-<版本>-<系统>`。没有通道时返回 `None`。
 fn server_url(channels: &str, system: &str) -> Option<String> {
     let (_, base) = channels.split_whitespace().next()?.split_once('=')?;
     let base = base.trim_end_matches('/');

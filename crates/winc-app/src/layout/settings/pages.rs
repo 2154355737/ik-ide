@@ -531,14 +531,11 @@ impl SettingsPage {
                 ),
                 group(
                     t!("settings-group-links"),
-                    vec![
-                        S::ReleaseNotes,
-                        S::Website,
-                        S::Repository,
-                        S::Community,
-                        S::Sponsor,
-                        S::License,
-                    ],
+                    [S::ReleaseNotes]
+                        .into_iter()
+                        .chain(super::repository_url().map(|_| S::Repository))
+                        .chain([S::Upstream, S::License])
+                        .collect(),
                 ),
             ],
         }
@@ -703,10 +700,12 @@ impl Setting {
             }
             S::RemoteRememberPasswords | S::RemoteGitIdentity => SettingsPage::Remote,
             S::HostShell | S::HostServerDir | S::HostEnv(_) | S::AddHostEnv => SettingsPage::Remote,
-            S::Version | S::Updates | S::ReleaseNotes | S::Website | S::Repository => {
-                SettingsPage::About
-            }
-            S::Community | S::Sponsor | S::License => SettingsPage::About,
+            S::Version
+            | S::Updates
+            | S::ReleaseNotes
+            | S::Repository
+            | S::Upstream
+            | S::License => SettingsPage::About,
             S::Keymap | S::KeyMatches | S::KeySearch => SettingsPage::Keys,
         }
     }

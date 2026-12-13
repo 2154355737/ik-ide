@@ -48,7 +48,7 @@ fn output(command: &mut Command) -> Option<String> {
 }
 
 fn is_winc(id: &str) -> bool {
-    matches!(id, "winc.desktop" | "winc-url-handler.desktop")
+    matches!(id, "ik-ide.desktop" | "ik-ide-url-handler.desktop")
 }
 
 fn launch(id: &str, path: &Path) -> bool {

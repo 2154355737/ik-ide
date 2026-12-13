@@ -41,7 +41,9 @@ fn servers_are_downloaded_from_the_update_channel() {
     let version = winc_version::VERSION;
     assert_eq!(
         server_url("beta=https://winc.si/releases/beta/", "Linux-x86_64").as_deref(),
-        Some(format!("https://winc.si/releases/beta/winc-server-{version}-Linux-x86_64").as_str())
+        Some(
+            format!("https://winc.si/releases/beta/ik-ide-server-{version}-Linux-x86_64").as_str()
+        )
     );
     assert_eq!(server_url("", "Linux-x86_64"), None);
 }
@@ -50,7 +52,7 @@ fn servers_are_downloaded_from_the_update_channel() {
 #[test]
 fn a_program_is_used_only_when_it_matches_the_manifest() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("winc-server-Linux-x86_64");
+    let path = dir.path().join("ik-ide-server-Linux-x86_64");
     std::fs::write(&path, b"server").unwrap();
     let listed = Listed {
         system: "Linux-x86_64".to_owned(),

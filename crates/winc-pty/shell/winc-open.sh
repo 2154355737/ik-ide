@@ -12,7 +12,7 @@ _winc_open_number() {
 }
 
 # 解析路径和行列号，通过终端发送打开请求。
-function winc {
+function ik-ide {
   if [[ -n ${ZSH_VERSION-} ]]; then builtin emulate -L zsh; fi
   builtin local arg target_path prefix number line col kind code=0
   builtin local ancestor rest part resolved REPLY _winc_reply
@@ -20,7 +20,7 @@ function winc {
   cd_options=(-P)
   if [[ -n ${ZSH_VERSION-} ]]; then cd_options=(-q -P); fi
   if (( $# == 0 )); then
-    builtin printf '%s\n' 'Usage: winc <path[:line[:col]]> ...'
+    builtin printf '%s\n' 'Usage: ik-ide <path[:line[:col]]> ...'
     return 0
   fi
 
@@ -92,3 +92,6 @@ function winc {
   done
   return "$code"
 }
+
+# Legacy command for existing remote-shell workflows.
+function winc { ik-ide "$@"; }

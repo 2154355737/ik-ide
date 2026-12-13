@@ -6,20 +6,23 @@ use super::Setting;
 use crate::layout::{SETTINGS_GLYPH_PAD, SETTINGS_LOGO};
 use cpui_render::Rect;
 
-/// 社区群组（Telegram）的地址。
-const COMMUNITY_URL: &str = "https://t.me/deeix_chat";
+/// 原项目的地址；只用于署名，不是 ik-ide 的发布地址。
+const UPSTREAM_URL: &str = "https://github.com/DEEIX-AI/Winc";
 
-/// 官网赞助页的地址：页面上列出各种赞助方式，渠道变化时不必改动应用。
-const SPONSOR_URL: &str = "https://winc.si/sponsor";
+/// 本次构建对应的源代码仓库；本地构建可以不配置。
+pub(crate) fn repository_url() -> Option<&'static str> {
+    option_env!("IK_IDE_REPOSITORY")
+        .map(str::trim)
+        .filter(|url| url.starts_with("https://"))
+}
 
 /// 链接文字与其后外链箭头之间的距离，加上箭头的宽度（逻辑像素）。
 pub const LINK_ICON_W: f32 = 6.0 + 9.0;
 
-/// 产品名称，与 README 的标题和 macOS 应用包的显示名一致：显示在「关于」页顶部、开始页，
-/// 以及没有打开目录时的窗口标题中。命令行命令仍是小写的 `winc`。
-pub const PRODUCT_NAME: &str = "Winc";
+/// 产品名称：用于「关于」页、开始页、未打开目录时的窗口标题与命令行版本信息。
+pub const PRODUCT_NAME: &str = "ik-ide";
 
-/// 「关于」页顶部产品信息的各部分：图标、名称所在的行、版本号所在的行，水平居中。
+/// 「关于」页顶部的应用图标、名称、版本和署名，水平居中。
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ProductParts {
     /// 产品图标，边长 [`SETTINGS_LOGO`]。
@@ -28,19 +31,27 @@ pub struct ProductParts {
     pub name: Rect,
     /// 版本号所在的行。
     pub version: Rect,
+    /// 维护者署名所在的行，不可点击。
+    pub maintainer: Rect,
+    /// 原版权和许可声明所在的行，不可点击。
+    pub legal: Rect,
 }
 
 impl ProductParts {
     /// 根据产品信息一行 `row` 计算各部分的位置（见 [`SETTINGS_PRODUCT_H`]）。
     pub fn new(row: Rect) -> ProductParts {
         let x = (row.x + (row.w - SETTINGS_LOGO) / 2.0).round();
-        let logo = Rect::new(x, row.y + 20.0, SETTINGS_LOGO, SETTINGS_LOGO);
-        let name = Rect::new(row.x, logo.bottom() + 10.0, row.w, 28.0);
-        let version = Rect::new(row.x, name.bottom() + 2.0, row.w, 24.0);
+        let logo = Rect::new(x, row.y + 16.0, SETTINGS_LOGO, SETTINGS_LOGO);
+        let name = Rect::new(row.x, logo.bottom() + 8.0, row.w, 26.0);
+        let version = Rect::new(row.x, name.bottom() + 2.0, row.w, 22.0);
+        let maintainer = Rect::new(row.x, version.bottom() + 3.0, row.w, 19.0);
+        let legal = Rect::new(row.x, maintainer.bottom(), row.w, 18.0);
         ProductParts {
             logo,
             name,
             version,
+            maintainer,
+            legal,
         }
     }
 
@@ -58,42 +69,33 @@ pub fn version_line() -> String {
     t!("settings-version-line", version = version_label())
 }
 
-/// 返回「关于」页最下方的版权与许可声明，许可证取自 `Cargo.toml` 的 `license`。
+/// 返回「关于」页的原版权与许可声明，许可证取自 `Cargo.toml` 的 `license`。
 ///
-/// 与「开源许可」一行的全文链接一起，构成交互界面应显示的法律声明（GPL 第 0 条）。
+/// 与「开源许可」一行可打开的全文一起，构成交互界面应显示的法律声明（GPL 第 0 条）。
 pub fn legal_line() -> String {
     t!("settings-legal", license = env!("CARGO_PKG_LICENSE"))
 }
 
-/// 返回「关于」页中链接的显示名（如「winc.si」）；不是链接时返回 `None`。
-///
-/// 官网、仓库和许可证取自 `Cargo.toml` 的 `homepage`、`repository` 和 `license`；更新日志在
-/// 应用内打开，显示「查看」。
+/// 返回「关于」页中链接的显示名；不是链接时返回 `None`。
 pub fn about_value(setting: Setting) -> Option<String> {
     let text = match setting {
         Setting::ReleaseNotes => return Some(t!("settings-release-notes-view").to_owned()),
-        Setting::Website => env!("CARGO_PKG_HOMEPAGE"),
-        Setting::Repository => env!("CARGO_PKG_REPOSITORY"),
-        Setting::Community => COMMUNITY_URL,
-        Setting::Sponsor => SPONSOR_URL,
+        Setting::Repository => repository_url()?,
+        Setting::Upstream => UPSTREAM_URL,
         Setting::License => env!("CARGO_PKG_LICENSE"),
         _ => return None,
     };
-    let text = text.trim_start_matches("https://");
+    let text = text.trim_end_matches('/').trim_start_matches("https://");
     Some(text.strip_prefix("github.com/").unwrap_or(text).to_owned())
 }
 
-/// 返回「关于」页中链接的地址；不是链接时返回 `None`。许可证链接到仓库中的许可证全文。
-pub fn about_link(setting: Setting) -> Option<String> {
-    let repository = env!("CARGO_PKG_REPOSITORY");
-    Some(match setting {
-        Setting::Website => env!("CARGO_PKG_HOMEPAGE").to_owned(),
-        Setting::Repository => repository.to_owned(),
-        Setting::Community => COMMUNITY_URL.to_owned(),
-        Setting::Sponsor => SPONSOR_URL.to_owned(),
-        Setting::License => format!("{repository}/blob/HEAD/LICENSE"),
-        _ => return None,
-    })
+/// 返回「关于」页中的外部链接地址。许可证与更新日志在应用内打开。
+pub fn about_link(setting: Setting) -> Option<&'static str> {
+    match setting {
+        Setting::Repository => repository_url(),
+        Setting::Upstream => Some(UPSTREAM_URL),
+        _ => None,
+    }
 }
 
 /// 返回链接实际占的区域：右缘与控件 `control` 对齐，宽为内容宽 `content` 加左右内边距，不超过

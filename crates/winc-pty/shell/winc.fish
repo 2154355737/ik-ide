@@ -47,9 +47,9 @@ if test "$remote_open" = 1; and test -n "$__winc_nonce"; and builtin -q path
     end
 
     # 解析路径和行列号，通过终端发送打开请求。
-    function winc
+    function ik-ide
         if test (count $argv) -eq 0
-            printf '%s\n' 'Usage: winc <path[:line[:col]]> ...'
+            printf '%s\n' 'Usage: ik-ide <path[:line[:col]]> ...'
             return 0
         end
         set -l code 0
@@ -115,6 +115,9 @@ if test "$remote_open" = 1; and test -n "$__winc_nonce"; and builtin -q path
                 "$__winc_nonce" "$kind" "$line" "$col" (string escape --style=url -- "$resolved") >/dev/tty; or set code 1
         end
         return "$code"
+    end
+    function winc
+        ik-ide $argv
     end
 end
 

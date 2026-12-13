@@ -68,3 +68,12 @@ fn images_and_html_are_made_inert_outside_code() {
     let plain = "- **加粗**、[链接](https://winc.si)，完成！\n";
     assert_eq!(made(plain), plain);
 }
+
+#[test]
+fn the_bundled_release_notes_work_without_a_remote() {
+    for locale in [Locale::ZhCn, Locale::EnUs] {
+        let notes = load(locale, &Scope::All, "").unwrap();
+        assert!(notes.contains("ik-ide"));
+        assert!(notes.contains("Chenyme"));
+    }
+}

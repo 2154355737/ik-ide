@@ -3468,7 +3468,7 @@ fn codex_ide_terminal_refuses_restricted_and_stale_turns() {
 }
 
 #[test]
-#[ignore = "requires cargo on PATH and a built winc-pty beside the development executable"]
+#[ignore = "requires cargo on PATH and a built ik-ide-pty beside the development executable"]
 fn codex_ide_terminal_builds_through_the_real_helper_and_returns_output() {
     use crate::app::agent::Permission;
     use winc_config::Json;
@@ -3495,7 +3495,7 @@ fn codex_ide_terminal_builds_through_the_real_helper_and_returns_output() {
         .unwrap()
         .parent()
         .unwrap()
-        .join(format!("winc-pty{}", std::env::consts::EXE_SUFFIX));
+        .join(format!("ik-ide-pty{}", std::env::consts::EXE_SUFFIX));
     app.attach_test_terminal_helper(&helper);
     app.agent_message(0, &Json::parse(IDE_TERMINAL_BUILD).unwrap());
     assert!(app.agent_parts().unwrap().terminal_status.h > 0.0);

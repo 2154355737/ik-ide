@@ -30,7 +30,7 @@ pub const LAUNCH: &[(&str, &str)] = &[("wsl.sh", include_str!("../shell/wsl.sh")
 const REMOTE_OPEN: &[(&str, &str)] = &[("winc-open.sh", include_str!("../shell/winc-open.sh"))];
 
 /// 远端主机上放集成脚本的目录，相对于用户的主目录。
-pub const REMOTE_DIR: &str = ".winc-server/shell";
+pub const REMOTE_DIR: &str = ".ik-ide-server/shell";
 
 /// [`remote_command`] 中代表随机数的记号：辅助进程启动 `ssh` 之前把它换成为这个终端生成的
 /// 随机数，脚本报告命令行时附带它。
@@ -43,7 +43,7 @@ pub const REMOTE_NONCE: &str = "@WINC_NONCE@";
 /// 不含单引号，可以整个包在单引号里交给各种登录 shell。
 const REMOTE_START: &str = concat!(
     r#"[ -n "$4" ] && export SHELL=$4; "#,
-    r#"d=$HOME/.winc-server/shell; [ -r "$d/wsl.sh" ] && "#,
+    r#"d=$HOME/.ik-ide-server/shell; [ -r "$d/wsl.sh" ] && "#,
     r#"{ [ "$2" = 0 ] && export WINC_PROMPT=0; [ "$3" = 0 ] && export WINC_PYTHON=0; "#,
     r#"WINC_NONCE=$1 WINC_REMOTE_OPEN=$5 exec sh "$d/wsl.sh" "$d"; }; "#,
     r#"exec "${SHELL:-/bin/sh}" -l"#,
