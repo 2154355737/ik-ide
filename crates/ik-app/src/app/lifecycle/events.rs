@@ -729,9 +729,7 @@ impl App {
             UserEvent::AgentWorktreeReady(epoch, tab, result) => {
                 self.agent_worktree_ready(epoch, tab, result);
             }
-            UserEvent::AgentWorktreesFound(epoch, paths) => {
-                self.agent_worktrees_found(epoch, paths)
-            }
+            UserEvent::AgentWorktreesFound(scan, paths) => self.agent_worktrees_found(&scan, paths),
             UserEvent::TerminalQuit(ok) => match self.closing.confirming.take() {
                 Some(request) if ok => self.request_close(request),
                 Some(CloseRequest::Quit) => super::closing::quit_abandoned(),
