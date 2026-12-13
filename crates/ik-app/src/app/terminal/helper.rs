@@ -930,13 +930,8 @@ impl App {
                         }
                     }
                     Request::Problems => self.run_output_arrived(id, lines),
-                    Request::View | Request::Copy | Request::Codex => {
-                        if purpose == Request::Codex
-                            && let Some((_, context)) = t.pending_codex.as_mut()
-                            && let Some(source) = context.terminal.as_mut()
-                        {
-                            source.store_history(id, start, &lines);
-                        }
+                    Request::Codex => self.codex_history_received(id, start, lines),
+                    Request::View | Request::Copy => {
                         if let Some(tab) = t.by_id(id) {
                             tab.store_history(start, lines);
                         }
@@ -954,9 +949,6 @@ impl App {
                                 self.set_clipboard(text, false);
                                 self.flash(ik_i18n::t!("terminal-selection-copied"));
                             }
-                        }
-                        if purpose == Request::Codex {
-                            self.codex_history_loaded(id);
                         }
                     }
                 }

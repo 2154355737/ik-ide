@@ -173,6 +173,19 @@ impl App {
             _ => self.flash(t!("agent-context-unavailable")),
         }
     }
+
+    pub(super) fn codex_history_received(&mut self, id: u16, start: u64, lines: Vec<Line>) {
+        let t = &mut self.terminal;
+        if let Some((_, context)) = t.pending_codex.as_mut()
+            && let Some(source) = context.terminal.as_mut()
+        {
+            source.store_history(id, start, &lines);
+        }
+        if let Some(tab) = t.by_id(id) {
+            tab.store_history(start, lines);
+        }
+        self.codex_history_loaded(id);
+    }
 }
 
 impl CodexCapture {
