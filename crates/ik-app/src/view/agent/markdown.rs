@@ -6,26 +6,15 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use cpui_render::{FontKind, Frame, Rect};
-use ik_typeset::{Colors, Cx, Env, Item, Memo, Out};
+use ik_typeset::{Colors, Cx, Env, Item, Out};
 
 use crate::app::App;
 use crate::app::agent::TextHit;
 use crate::app::preview::markdown::laid::line_box;
 use crate::theme::Palette;
 
-pub(super) struct Layout {
-    pub(super) height: f32,
-    pub(super) items: Vec<Item>,
-    pub(super) text: Rc<str>,
-    pub(super) hits: Rc<[TextHit]>,
-    pub(super) links: Vec<Link>,
-    pub(super) headings: Vec<(u8, String, f32)>,
-}
-
-pub(super) struct Link {
-    pub(super) url: Arc<str>,
-    pub(super) rects: Vec<Rect>,
-}
+use crate::app::agent::cache::AgentMarkdown;
+pub(super) use crate::app::agent::cache::{MarkdownLayout as Layout, MarkdownLink as Link};
 
 fn links(items: &[Item]) -> Vec<Link> {
     let mut links: Vec<Link> = Vec::new();
@@ -55,13 +44,6 @@ fn links(items: &[Item]) -> Vec<Link> {
         links[index].rects.push(*rect);
     }
     links
-}
-
-#[derive(Default)]
-pub(crate) struct AgentMarkdown {
-    key: u64,
-    layouts: HashMap<String, Rc<Layout>>,
-    memo: Memo,
 }
 
 impl AgentMarkdown {

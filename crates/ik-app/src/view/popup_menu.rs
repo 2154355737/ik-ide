@@ -11,14 +11,14 @@ use crate::app::{
 use crate::icons::Direction;
 
 /// 一行的高度（逻辑像素）。
-pub(crate) const ROW: f32 = 24.0;
+pub(crate) const ROW: f32 = crate::theme::POPUP_ROW;
 /// 标题下面还有一行小字时，一行的高度（逻辑像素）。
 const ROW_TALL: f32 = 40.0;
 /// 斜杠命令面板最多显示八行。
 const COMMAND_ROWS: f32 = 8.0;
 const DESCRIPTION_GAP: f32 = 8.0;
 /// 分隔线那一行的高度（逻辑像素）。
-pub(crate) const SEPARATOR: f32 = 9.0;
+pub(crate) const SEPARATOR: f32 = crate::theme::POPUP_SEPARATOR;
 /// 图标网格单个按钮的宽高（逻辑像素）：正方形，与 [`GRID_GAP`] 一起使行距、列距相等。
 pub(super) const GRID_CELL: (f32, f32) = (30.0, 30.0);
 /// 图标网格按钮之间的行/列间距（逻辑像素）。

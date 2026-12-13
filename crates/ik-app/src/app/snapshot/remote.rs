@@ -560,7 +560,7 @@ fn clipboard_images_pasted_into_a_remote_terminal_are_sent_there_first() {
             .and_then(|t| t.strip_suffix("\x1b[201~"));
         inner.unwrap_or_else(|| panic!("{text:?}")).to_owned()
     };
-    let folder = cache.join("winc/paste");
+    let folder = cache.join("ik-ide/paste");
 
     // 剪贴板里只有图片：存为缓存目录中的 PNG，粘贴它在那台主机上的路径。
     let png = ik_editor::paste::encode_png(1, 1, &[255, 0, 0, 255]).unwrap();

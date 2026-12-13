@@ -1,5 +1,6 @@
 //! 每个窗口的 Agent 面板与本地 Codex 会话。权限状态和文件写入仍由 Codex 管理。
 
+pub(crate) mod cache;
 pub(crate) mod images;
 mod interaction;
 mod layout;
@@ -207,8 +208,8 @@ pub(crate) struct Chat {
     pub(crate) bubble_actions: Vec<(Control, Rect)>,
     pub(crate) outline: outline::Outline,
     pub(crate) session: Session,
-    pub(crate) markdown: crate::view::AgentMarkdown,
-    pub(crate) rows: crate::view::AgentRows,
+    pub(crate) markdown: cache::AgentMarkdown,
+    pub(crate) rows: cache::AgentRows,
     pub(crate) subagent_parent: Option<String>,
     worktree: Option<PathBuf>,
     worktree_requested: bool,
@@ -247,8 +248,8 @@ impl Default for Chat {
             bubble_actions: Vec::new(),
             outline: outline::Outline::default(),
             session: Session::default(),
-            markdown: crate::view::AgentMarkdown::default(),
-            rows: crate::view::AgentRows::default(),
+            markdown: cache::AgentMarkdown::default(),
+            rows: cache::AgentRows::default(),
             subagent_parent: None,
             worktree: None,
             worktree_requested: false,

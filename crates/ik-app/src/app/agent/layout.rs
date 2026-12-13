@@ -12,9 +12,9 @@ const MAX_AGENT_WIDTH: f32 = 720.0;
 const MIN_EDITOR_WIDTH: f32 = 230.0;
 const TERMINAL_STATUS_HEIGHT: f32 = 20.0;
 pub(crate) const AGENT_BUTTON: f32 = 32.0;
-pub(crate) const USAGE_ROW: f32 = crate::view::POPUP_ROW;
+pub(crate) const USAGE_ROW: f32 = crate::theme::POPUP_ROW;
 pub(crate) const USAGE_BAR: f32 = 15.0;
-pub(crate) const USAGE_RULE: f32 = crate::view::POPUP_SEPARATOR;
+pub(crate) const USAGE_RULE: f32 = crate::theme::POPUP_SEPARATOR;
 pub(crate) const USAGE_PAD: f32 = crate::app::POPUP_PAD;
 
 const COMPOSER_POPUP_GAP: f32 = 6.0;
@@ -82,7 +82,7 @@ impl Parts {
         } else {
             Rect::default()
         };
-        let line_h = crate::view::AREA_LINE;
+        let line_h = crate::theme::AREA_LINE;
         let image_height = images::height(body.w, images)
             .min(184.0)
             .min((card.h - TOP_BAR - CHAT_ROW - 150.0).max(0.0));

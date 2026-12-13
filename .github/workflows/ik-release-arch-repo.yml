@@ -25,8 +25,8 @@ jobs:
       !github.event.release.prerelease && !contains(inputs.release-tag || github.event.release.tag_name, '+') &&
       !contains(inputs.release-tag || github.event.release.tag_name, '-')
     runs-on: ubuntu-24.04
-    # The signing keys are secrets of the release environment: a job gets them only on a v* tag
-    # and after a maintainer approves the run. No deployment is recorded.
+    # 签名密钥仅在 release 环境的 v* 标签任务中可用；该环境不要求人工审批。
+    # 不单独记录部署。
     environment:
       name: release
       deployment: false

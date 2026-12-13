@@ -3,33 +3,12 @@
 //! Geometry is relative to a row, so scrolling and prepending history do not
 //! invalidate it. Streaming replaces only the changed row's entry.
 
-use std::collections::HashMap;
 use std::rc::Rc;
 
-use crate::app::agent::{TextBlock, TextKey};
+use crate::app::agent::TextKey;
 
-pub(super) struct Plain {
-    pub(super) lines: Rc<[String]>,
-    pub(super) width: f32,
-    pub(super) selection: Option<TextBlock>,
-}
-
-struct Entry {
-    signature: u64,
-    touched: u64,
-    row: Rc<Plain>,
-}
-
-#[derive(Default)]
-pub(crate) struct AgentRows {
-    environment: u64,
-    generation: u64,
-    rows: HashMap<TextKey, Entry>,
-    #[cfg(test)]
-    pub(crate) measured: usize,
-    #[cfg(test)]
-    pub(crate) total_measured: usize,
-}
+pub(super) use crate::app::agent::cache::Plain;
+use crate::app::agent::cache::{AgentRows, RowEntry as Entry};
 
 impl AgentRows {
     pub(super) fn prepare(&mut self, environment: u64) {

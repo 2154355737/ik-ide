@@ -1,6 +1,8 @@
 //! 辅助进程 `ik-pty`：启动、重启和停止，同步面板尺寸和配色，收它发来的帧和回滚缓冲。
 
 pub(super) mod host_env;
+mod messages;
+use messages::{earliest, message_tab};
 
 use super::*;
 use crate::app::NoticeKind;
@@ -1487,31 +1489,3 @@ pub(super) fn bytes_path(bytes: &[u8]) -> PathBuf {
 // 测试用 sh 脚本冒充辅助进程。
 #[cfg(all(test, unix))]
 mod tests;
-
-/// 两个时刻中较早的；有一个为 `None` 时取另一个。
-fn earliest(a: Option<Instant>, b: Option<Instant>) -> Option<Instant> {
-    match (a, b) {
-        (Some(a), Some(b)) => Some(a.min(b)),
-        (a, b) => a.or(b),
-    }
-}
-
-/// 消息需要换到哪个终端所在的栏；打开请求在窗口层处理，不切换终端栏。
-fn message_tab(message: &FromHelper) -> Option<u16> {
-    match message {
-        FromHelper::Hello { .. }
-        | FromHelper::Event {
-            event: Event::Open { .. },
-            ..
-        } => None,
-        FromHelper::Frame { tab, .. }
-        | FromHelper::OutputPreview { tab, .. }
-        | FromHelper::History { tab, .. }
-        | FromHelper::Event { tab, .. }
-        | FromHelper::Blocks { tab, .. }
-        | FromHelper::Process { tab, .. }
-        | FromHelper::Exited { tab, .. }
-        | FromHelper::Disconnected { tab }
-        | FromHelper::Failed { tab, .. } => Some(*tab),
-    }
-}

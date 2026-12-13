@@ -652,7 +652,7 @@ impl App {
         let outside = y - edge;
         let limit = self.agent.chat.max_scroll;
         if outside != 0.0 {
-            let line = crate::view::AREA_LINE;
+            let line = crate::theme::AREA_LINE;
             let scroll = self.drag_scroll_lines(outside.abs() / line) * line;
             self.agent.chat.from_end =
                 (self.agent.chat.from_end - scroll.copysign(outside)).clamp(0.0, limit);
@@ -908,7 +908,7 @@ impl App {
         let path = relative.unwrap_or(path).to_string_lossy();
         let title = t!("agent-file-diff-title", path = path.as_ref());
         let index = self.editor.show_diff(&title, view);
-        self.focus = Focus::Editor;
+        self.set_focus(Focus::Editor);
         self.relayout();
         if let Some(top) = self.diff_hunk_scroll(index, 0) {
             scroll::set_scroll_line(&mut self.editor.documents[index], top);

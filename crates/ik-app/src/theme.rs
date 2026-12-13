@@ -27,6 +27,13 @@ use ik_syntax::TokenKind;
 
 use crate::icons::FileGlyph;
 
+/// 多行输入框的逻辑行高，供布局与绘制共用。
+pub(crate) const AREA_LINE: f32 = 20.0;
+/// 弹出菜单的逻辑行高。
+pub(crate) const POPUP_ROW: f32 = 24.0;
+/// 弹出菜单分隔条占用的逻辑高度。
+pub(crate) const POPUP_SEPARATOR: f32 = 9.0;
+
 /// 一套界面配色，通过 `dark` 区分深色和浅色。
 ///
 /// 颜色字段按用途分组：底色、线条与阴影、文字、交互状态、编辑区、语法高亮。

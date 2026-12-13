@@ -469,13 +469,15 @@ mod tests {
 
     #[test]
     fn image_references_are_hidden_but_code_and_remote_links_remain_text() {
-        let (body, paths) = message_images(
-            "Look\n![image](<C:/pictures/one.png>)\n![web](https://example.com/a.png)\n`![code](<C:/pictures/code.png>)`",
-        );
-        assert_eq!(paths, [PathBuf::from("C:/pictures/one.png")]);
+        let path = std::env::temp_dir().join("one.png");
+        let local = path.to_string_lossy().replace('\\', "/");
+        let (body, paths) = message_images(&format!(
+            "Look\n![image](<{local}>)\n![web](https://example.com/a.png)\n`![code](<C:/pictures/code.png>)`",
+        ));
+        assert_eq!(paths, [PathBuf::from(&local)]);
         assert!(!body.contains("one.png"));
         assert!(body.contains("https://example.com/a.png"));
         assert!(body.contains("code.png"));
-        assert_eq!(message_images("![image](<C:/pictures/one.png>)").0, "");
+        assert_eq!(message_images(&format!("![image](<{local}>)")).0, "");
     }
 }

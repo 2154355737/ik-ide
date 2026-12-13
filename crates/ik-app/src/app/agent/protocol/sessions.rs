@@ -397,10 +397,14 @@ mod tests {
     #[test]
     fn replay_preserves_local_images_without_duplicate_references() {
         let mut session = Session::default();
-        session.replay_turn(&Json::parse(r#"{"id":"images","items":[
-            {"type":"userMessage","content":[{"type":"localImage","path":"C:/pictures/one.png"}]},
-            {"type":"userMessage","content":[{"type":"text","text":"Look\n![image](<C:/pictures/one.png>)"},{"type":"localImage","path":"C:/pictures/one.png"}]}
-        ]}"#).unwrap());
+        let path = std::env::temp_dir().join("one.png");
+        let path = path.to_string_lossy().replace('\\', "/");
+        let text = Json::String(format!("Look\n![image](<{path}>)")).compact();
+        let path = Json::String(path).compact();
+        session.replay_turn(&Json::parse(&format!(r#"{{"id":"images","items":[
+            {{"type":"userMessage","content":[{{"type":"localImage","path":{path}}}]}},
+            {{"type":"userMessage","content":[{{"type":"text","text":{text}}},{{"type":"localImage","path":{path}}}]}}
+        ]}}"#)).unwrap());
         assert_eq!(session.history.len(), 2);
         for message in &session.history {
             assert_eq!(
