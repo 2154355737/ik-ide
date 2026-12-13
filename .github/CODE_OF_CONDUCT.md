@@ -1,6 +1,6 @@
 # Code of Conduct
 
-winc is built by people with different backgrounds, languages, and levels of experience. This code
+ik-ide is built by people with different backgrounds, languages, and levels of experience. This code
 of conduct describes how we expect everyone to behave in the project's spaces: issues, pull
 requests, discussions, and any other channel run by the project.
 

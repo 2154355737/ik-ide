@@ -1,20 +1,23 @@
-# Releasing ik-ide
+# Ik checks and releases
 
 The release workflows are disabled by default. In this repository, set
 `IK_IDE_RELEASES_ENABLED=true` and `IK_IDE_UPDATE_BASE_URL` to your own HTTPS update directory.
 Use ik-ide signing keys; do not reuse the upstream service or signing credentials.
 
-Once enabled, a push to `main` with a new `VERSION` creates `v<version>` and builds a draft
-GitHub Release. Review and publish the draft manually. To retry, run Release on the existing tag.
+Changes to `main` run **Ik · Check** and **Ik · Test**; they never create a tag or release.
+**Ik · Release** builds from an explicit `v<version>` tag in this repository, runs the tests,
+and assembles a draft GitHub Release. Review and publish the draft manually. No workflow pulls
+changes from or publishes to the original repository.
 
 ## Layout
 
 | Path | Contents |
 | --- | --- |
-| `.github/workflows/release-tag.yml` | Tags each merge into `main` and starts the Release workflow |
-| `.github/workflows/release.yml` | Entry point: prepare, the six platform builds, and the draft |
-| `.github/workflows/release-arch-repo.yml` | Stages the signed Arch repository after a stable release is published |
-| `.github/workflows/release-{prepare,macos,linux,windows}.yml` | Reusable jobs called by `release.yml` |
+| `.github/workflows/ik-check.yml` | Formatting, version and UTC build metadata, Clippy and docs |
+| `.github/workflows/ik-test.yml` | Windows, macOS and Linux workspace tests; Windows ConPTY and SSH smoke tests |
+| `.github/workflows/ik-release.yml` | Entry point: validate the tag, test, build six targets, and prepare the draft |
+| `.github/workflows/ik-release-arch-repo.yml` | Optionally stages the signed Arch repository after a stable release is published |
+| `.github/workflows/ik-release-{prepare,macos,linux,windows}.yml` | Reusable jobs called by `ik-release.yml` |
 | `.github/actions/build-setup/` | Shared source check and toolchain setup; pins the release Rust version |
 | `release/macos/` | `package.sh` (app, dmg, appcast), `verify.sh`, and Apple signing setup |
 | `release/linux/` | `package.sh` (AppImage and deb), the glibc baseline (`baseline.*`), pinned packaging tools, desktop entry and AppRun |
@@ -24,22 +27,19 @@ GitHub Release. Review and publish the draft manually. To retry, run Release on 
 
 ## Version and source
 
-The release version is the single line of the `VERSION` file at the repository root. To prepare a
-version, edit that file, commit it, then merge into `main`. The program reads the same file at
-compile time through the `winc-version` crate.
+`VERSION` is the public label used by About, `ik-ide --version`, Git tags and release assets.
+The first label is `0.01`; tools that require a three-part version (Cargo, Windows MSI and macOS
+bundle metadata) use its normalized form `0.1.0`.
 
-The crates themselves carry no version: Cargo hashes a package's version into its build
-artifacts, so a version in `Cargo.toml` would rebuild every crate from scratch on each release and
-leave the old artifacts in `target`. `Cargo.lock` therefore does not change with the release
-version. The Release workflow rejects a `Cargo.lock` that does not match `Cargo.toml`, a tag that
-does not equal `v<version>`, a checkout that differs from the workflow's immutable commit, or a
-tag that moved after the build began.
+1. Update `VERSION`, `[workspace.package].version` in `Cargo.toml`, and both files in `release/notes/`.
+   Update the local packages in the lockfile with `cargo update --workspace`.
+2. Run `node release/common/version.mjs --check` and `cargo test --workspace --locked`.
+   Commit the changes and push them to this repository's `main`.
+3. Tag the checked commit (for example, `git tag -a v0.01 -m "Ik 0.01"`) and push that tag to this
+   repository. To retry manually, use `gh workflow run ik-release.yml --ref v0.01` here.
 
-The Release workflow can also be dispatched manually. With `release_tag` set, a branch-context request
-dispatches a new run on that existing tag. With no tag selected, a branch run builds downloadable
-Actions artifacts and does not create a Release. The builds sign the update feed, so a branch run
-needs that branch added to the `release` environment's deployment branches first. An existing
-version tag is not recreated; rerun the Release workflow on that tag to retry a failed build.
+The workflow rejects the wrong tag or source commit and verifies the tag again before uploading.
+It never creates or moves tags itself.
 
 ## Signing configuration
 
@@ -100,7 +100,7 @@ rpmbuild derives the glibc requirement, and the window system libraries loaded a
 required by soname, so it installs on Fedora 40 or newer, RHEL 8 or newer and openSUSE Tumbleweed;
 it is installed into AlmaLinux 8, which has glibc 2.28, as part of the build. Debian and RPM
 prerelease versions use `~` so the final release sorts after its betas.
-Stable `X.Y.Z` releases also include `ik-ide-<version>-1-x86_64.pkg.tar.zst` and
+Stable numeric releases also include `ik-ide-<version>-1-x86_64.pkg.tar.zst` and
 `ik-ide-<version>-1-aarch64.pkg.tar.zst`, each built from the Linux binaries of its architecture.
 Arch Linux ARM has no official container image, so the aarch64 package is built and verified in
 one imported from its root filesystem, whose signature is checked against the fingerprint of its
@@ -128,8 +128,9 @@ The updater uses the `ik-ide-installation` marker to select and verify the corre
 
 ### Arch repository
 
-The signing workflow is also opt-in. Set `WINC_ARCH_SIGNING_PRIVATE_KEY`,
-`WINC_ARCH_SIGNING_PASSPHRASE`, and `WINC_ARCH_SIGNING_FINGERPRINT` in the release environment,
+The signing workflow is also opt-in. Set the repository variable `IK_IDE_ARCH_REPO_ENABLED=true`
+and add `IK_IDE_ARCH_SIGNING_PRIVATE_KEY`, `IK_IDE_ARCH_SIGNING_PASSPHRASE`, and
+`IK_IDE_ARCH_SIGNING_FINGERPRINT` in the release environment,
 using an ik-ide-specific OpenPGP key. Deploy the signed archive under
 `IK_IDE_UPDATE_BASE_URL/arch`, uploading package files before publishing the indexes and matching
 signatures. The generated installer pins the independent URL and signing fingerprint.

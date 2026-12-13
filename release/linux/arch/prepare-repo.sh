@@ -11,12 +11,12 @@ while (($#)); do
     *) fail "未知参数 $1" ;;
   esac
 done
-[[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && -n $out ]] ||
+[[ $tag =~ ^v[0-9]+(\.[0-9]+){1,2}$ && -n $out ]] ||
   fail '用法：bash prepare-repo.sh --tag v<稳定版版本> --out <新目录>'
 [[ ! -e $out && ! -L $out ]] || fail "输出路径已存在 $out"
 
-fingerprint=${WINC_ARCH_SIGNING_FINGERPRINT:-}
-[[ $fingerprint =~ ^[0-9A-F]{40}$ ]] || fail '请设置 WINC_ARCH_SIGNING_FINGERPRINT 为 40 位大写十六进制公钥指纹'
+fingerprint=${IK_IDE_ARCH_SIGNING_FINGERPRINT:-}
+[[ $fingerprint =~ ^[0-9A-F]{40}$ ]] || fail '请设置 IK_IDE_ARCH_SIGNING_FINGERPRINT 为 40 位大写十六进制公钥指纹'
 github_repo=${GH_REPO:?set GH_REPO to the independent GitHub repository}
 base=${IK_IDE_UPDATE_BASE_URL:?set IK_IDE_UPDATE_BASE_URL to the independent HTTPS update URL}
 [[ $base =~ ^https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._~/-]*)?$ ]] ||
@@ -79,7 +79,7 @@ for arch in "${arches[@]}"; do
         "${verify_gpg[@]}" --verify "$workdir/$arch-$repo.db.sig" "$workdir/$arch-$repo.db"
         desc=$(bsdtar -xOf "$workdir/$arch-$repo.db" --include '*/desc')
         live_version=$(awk '$0 == "%VERSION%" { getline; print }' <<< "$desc")
-        [[ $live_version =~ ^[0-9]+\.[0-9]+\.[0-9]+-1$ ]] || fail "$arch 线上索引的版本无效"
+        [[ $live_version =~ ^[0-9]+(\.[0-9]+){1,2}-1$ ]] || fail "$arch 线上索引的版本无效"
         comparison=$(vercmp "$version" "$live_version")
         ((comparison >= 0)) || fail "$arch 线上版本 $live_version 更新，拒绝部署 $version"
         if ((comparison == 0)); then
@@ -103,7 +103,7 @@ for arch in "${arches[@]}"; do
   )
 done
 
-sed -e "s/@WINC_ARCH_SIGNING_FINGERPRINT@/$fingerprint/" -e "s|@IK_IDE_ARCH_URL@|$arch_url|" \
+sed -e "s/@IK_IDE_ARCH_SIGNING_FINGERPRINT@/$fingerprint/" -e "s|@IK_IDE_ARCH_URL@|$arch_url|" \
   "$(dirname "$0")/install-arch.sh" > "$stage/install-arch.sh"
 bash -n "$stage/install-arch.sh"
 mv --no-clobber --no-target-directory -- "$stage" "$out"

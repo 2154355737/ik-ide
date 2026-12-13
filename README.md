@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./crates/winc-app/assets/icon.svg" alt="ik-ide" width="128" />
+  <img src="./crates/ik-app/assets/icon.svg" alt="ik-ide" width="128" />
 </p>
 
 <h1 align="center">ik-ide</h1>
@@ -75,7 +75,7 @@ On macOS the app is launched by the system and does not inherit the environment 
 ik-ide builds with Rust 1.99.1; `rust-toolchain.toml` selects the toolchain automatically.
 
 ```text
-cargo build --locked -p ik-ide -p winc-pty
+cargo build --locked -p ik-ide -p ik-pty
 cargo run --locked -p ik-ide -- --new-instance
 ```
 
@@ -100,21 +100,21 @@ The workspace is split into crates by responsibility:
 
 | Crate | Responsibility |
 | --- | --- |
-| `winc-core` | Text, editing, undo, and diffing, independent of the interface |
-| `winc-syntax` | Syntax highlighting: language definitions compiled ahead of time into DFA tables |
-| `winc-editor` | Editor logic: documents, file tree, search, Git, and formatting |
-| `winc-vim` | Vim mode without the interface: key notation, the command table, parsing, and evaluation |
-| `winc-backend` | File system access for local paths and for paths on remote hosts |
-| `winc-server` | The server process that runs on a remote host and serves file operations over SSH |
-| `winc-watch` | Watches folders on the machine that holds them (WSL distributions, remote hosts) |
-| `winc-preview` | Previews for images, SVG, Markdown, PDF, Word documents, and spreadsheets |
-| `winc-typeset` | Layout for the Markdown preview |
-| `winc-pty` | Terminal emulation and the pseudo-terminal helper process |
-| `winc-config` | Configuration and state files |
-| `winc-i18n` | Interface strings (Fluent bundles) |
-| `winc-version` | The product version, read from the `VERSION` file |
-| `winc-app` | The application: windows, events, and views |
-| `ik-ide` | The executable's entry point, which only calls into `winc-app` |
+| `ik-core` | Text, editing, undo, and diffing, independent of the interface |
+| `ik-syntax` | Syntax highlighting: language definitions compiled ahead of time into DFA tables |
+| `ik-editor` | Editor logic: documents, file tree, search, Git, and formatting |
+| `ik-vim` | Vim mode without the interface: key notation, the command table, parsing, and evaluation |
+| `ik-backend` | File system access for local paths and for paths on remote hosts |
+| `ik-server` | The server process that runs on a remote host and serves file operations over SSH |
+| `ik-watch` | Watches folders on the machine that holds them (WSL distributions, remote hosts) |
+| `ik-preview` | Previews for images, SVG, Markdown, PDF, Word documents, and spreadsheets |
+| `ik-typeset` | Layout for the Markdown preview |
+| `ik-pty` | Terminal emulation and the pseudo-terminal helper process |
+| `ik-config` | Configuration and state files |
+| `ik-i18n` | Interface strings (Fluent bundles) |
+| `ik-version` | The product version, read from the `VERSION` file |
+| `ik-app` | The application: windows, events, and views |
+| `ik-ide` | The executable's entry point, which only calls into `ik-app` |
 | `xtask` | Development automation: tests, benchmarks, and packaging |
 
 ## Contributing

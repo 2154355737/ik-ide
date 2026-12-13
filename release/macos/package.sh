@@ -118,7 +118,7 @@ case "$phase" in
     node release/common/sign-updates.mjs --platform "macos-$arch" --bundle "$bundle"
     # Cross-check the portable signer with Sparkle's own verifier before upload.
     make_workdir
-    printf '%s' "$WINC_UPDATE_PRIVATE_KEY" > "$workdir/update-key"
+    printf '%s' "$IK_IDE_UPDATE_PRIVATE_KEY" > "$workdir/update-key"
     chmod 600 "$workdir/update-key"
     sparkle_tools="$(cargo xtask sparkle)"
     feed="$bundle/updates/appcast-macos-$binary_arch.xml"

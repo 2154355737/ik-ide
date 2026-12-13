@@ -18,7 +18,7 @@ body:
     attributes:
       label: Version
       description: >-
-        The version you use, shown in Settings → About or by running `winc --version`, so the text
+        The version you use, shown in Settings → About or by running `ik-ide --version`, so the text
         can be checked against that version.
       placeholder: "0.1.970"
     validations:

@@ -12,23 +12,23 @@ fn member(name: &str, dir: &str, deps: &[&str]) -> Member {
 
 #[test]
 fn changes_pull_in_the_crates_that_depend_on_them() {
-    // 依赖链为 `winc-core` ← `winc-editor` ← {`winc-app`, `xtask`}；`winc-vim` 不依赖任何包。
+    // 依赖链为 `ik-core` ← `ik-editor` ← {`ik-app`, `xtask`}；`ik-vim` 不依赖任何包。
     let members = [
-        member("winc-app", "crates/winc-app", &["winc-editor", "winc-core"]),
-        member("winc-core", "crates/winc-core", &[]),
-        member("winc-editor", "crates/winc-editor", &["winc-core"]),
-        member("winc-vim", "crates/winc-vim", &[]),
-        member("xtask", "xtask", &["winc-editor"]),
+        member("ik-app", "crates/ik-app", &["ik-editor", "ik-core"]),
+        member("ik-core", "crates/ik-core", &[]),
+        member("ik-editor", "crates/ik-editor", &["ik-core"]),
+        member("ik-vim", "crates/ik-vim", &[]),
+        member("xtask", "xtask", &["ik-editor"]),
     ];
     let affected = |files: &[&str]| {
         let files: Vec<PathBuf> = files.iter().map(PathBuf::from).collect();
         affected(&members, &files)
     };
-    assert_eq!(affected(&["crates/winc-vim/src/lib.rs"]), ["winc-vim"]);
-    assert_eq!(affected(&["crates/winc-app/src/app.rs"]), ["winc-app"]);
+    assert_eq!(affected(&["crates/ik-vim/src/lib.rs"]), ["ik-vim"]);
+    assert_eq!(affected(&["crates/ik-app/src/app.rs"]), ["ik-app"]);
     assert_eq!(
-        affected(&["crates/winc-core/src/text.rs"]),
-        ["winc-app", "winc-core", "winc-editor", "xtask"]
+        affected(&["crates/ik-core/src/text.rs"]),
+        ["ik-app", "ik-core", "ik-editor", "xtask"]
     );
     assert!(affected(&["docs/GIT.md"]).is_empty());
     // 根目录的 `Cargo.lock`、`VERSION` 变了时全部 5 个包都要测。
@@ -41,8 +41,8 @@ fn workspace_dependencies_follow_the_layers() {
     let members = members(&root()).unwrap();
     assert_eq!(layer_violations(&members), Vec::<String>::new());
     // 未登记的依赖会被报告。
-    let extra = [member("winc-core", "crates/winc-core", &["winc-editor"])];
-    assert_eq!(layer_violations(&extra), ["winc-core → winc-editor"]);
+    let extra = [member("ik-core", "crates/ik-core", &["ik-editor"])];
+    assert_eq!(layer_violations(&extra), ["ik-core → ik-editor"]);
 }
 
 #[test]
@@ -74,7 +74,7 @@ fn crate_clippy_configs_repeat_the_root_settings() {
     assert_eq!(missing_settings(&base, &copy), ["a = 1"]);
 }
 
-/// `winc-app` 的逻辑层（`app/`）只在帧入口调用绘制层，并以字段持有绘制缓存的类型。
+/// `ik-app` 的逻辑层（`app/`）只在帧入口调用绘制层，并以字段持有绘制缓存的类型。
 #[test]
 fn app_logic_does_not_reference_the_view() {
     const ALLOWED: [&str; 5] = [
@@ -117,14 +117,14 @@ fn app_logic_does_not_reference_the_view() {
             }
         }
     }
-    let src = root().join("crates/winc-app/src");
+    let src = root().join("crates/ik-app/src");
     let mut found = Vec::new();
     scan(&src.join("app"), &mut found);
     scan_file(&src.join("app.rs"), &mut found);
     assert_eq!(found, Vec::<String>::new());
 }
 
-/// `winc-app` 只在滚动模块（`app/scroll/`）中写入编辑区的滚动位置 `scroll_line`：赋值、复合赋值
+/// `ik-app` 只在滚动模块（`app/scroll/`）中写入编辑区的滚动位置 `scroll_line`：赋值、复合赋值
 /// 和可变借用都算写入。
 #[test]
 fn scroll_line_is_written_only_by_the_scroll_module() {
@@ -175,13 +175,13 @@ fn scroll_line_is_written_only_by_the_scroll_module() {
     assert!(!writes("(Some(at), _) if at == doc.scroll_line => {"));
     assert!(!writes("let row = doc.scroll_line + 1.0;"));
 
-    let src = root().join("crates/winc-app/src");
+    let src = root().join("crates/ik-app/src");
     let mut found = Vec::new();
     scan(&src, &src.join("app/scroll"), &mut found);
     assert_eq!(found, Vec::<String>::new());
 }
 
-/// `winc-app` 只在 `set_focus` 中改写 `App` 的焦点 `focus`，其余各处都经它移动焦点。
+/// `ik-app` 只在 `set_focus` 中改写 `App` 的焦点 `focus`，其余各处都经它移动焦点。
 #[test]
 fn focus_is_written_only_by_set_focus() {
     fn scan(dir: &Path, skip: &Path, found: &mut Vec<String>) {
@@ -226,7 +226,7 @@ fn focus_is_written_only_by_set_focus() {
     assert!(!writes("self.set_focus(Focus::Tree);"));
     assert!(!writes("self.dialog.focus = DialogPart::Third;"));
 
-    let src = root().join("crates/winc-app/src");
+    let src = root().join("crates/ik-app/src");
     let mut found = Vec::new();
     scan(&src, &src.join("app/lifecycle/events.rs"), &mut found);
     assert_eq!(found, Vec::<String>::new());

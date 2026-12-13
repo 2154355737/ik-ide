@@ -1,0 +1,23 @@
+[package]
+name = "ik-watch"
+description = "在文件所在的机器上监视目录（WSL 发行版内、远端主机上），把变化经标准输出报告给 winc。"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "ik-ide-watch"
+path = "src/main.rs"
+
+[dependencies]
+# 路径在消息中的写法（`host_path`）。
+ik-backend.workspace = true
+notify.workspace = true
+
+[dev-dependencies]
+ik-config.workspace = true
+
+[lints]
+workspace = true

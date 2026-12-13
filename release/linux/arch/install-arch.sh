@@ -14,7 +14,7 @@ arch_based() {
   return 1
 }
 
-expected_fingerprint='@WINC_ARCH_SIGNING_FINGERPRINT@'
+expected_fingerprint='@IK_IDE_ARCH_SIGNING_FINGERPRINT@'
 repo=ik-ide
 base_url='@IK_IDE_ARCH_URL@'
 pacman_config=/etc/pacman.conf

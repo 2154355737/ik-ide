@@ -2,7 +2,7 @@
 //! `appcast-linux-arm64.xml`、`appcast-windows.xml`、`appcast-windows-arm64.xml`。
 //! 应用内更新读取本平台的那一个，从其中取更新包与签名。
 //!
-//! 每个更新包一项，文件名须为 `winc-<版本>-<架构>.AppImage` 或 `winc-<版本>-<架构>-setup.exe`。
+//! 每个更新包一项，使用当前发行的 `ik-ide-` 文件名，也能读取旧构建产物的名称。
 //! 更新包和 appcast 都用 `sign_update` 签名（EdDSA），`sign_update` 把 appcast 的签名写在文件末尾的
 //! 注释中。
 
@@ -217,7 +217,7 @@ fn parse_signature(output: &str) -> Option<(String, u64)> {
 /// 各项按版本号从新到旧排列。
 fn feed(platform: Platform, packages: &[Package], base: &str) -> String {
     let mut sorted = packages.to_vec();
-    sorted.sort_by(|a, b| winc_config::compare_versions(&b.version, &a.version));
+    sorted.sort_by(|a, b| ik_config::compare_versions(&b.version, &a.version));
     let items: String = sorted
         .iter()
         .map(|p| {
@@ -241,7 +241,7 @@ fn feed(platform: Platform, packages: &[Package], base: &str) -> String {
     format!(
         "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n\
          <rss version=\"2.0\" xmlns:sparkle=\"http://www.andymatuschak.org/xml-namespaces/sparkle\">\n  \
-         <channel>\n    <title>winc</title>\n{items}  </channel>\n</rss>\n"
+         <channel>\n    <title>ik-ide</title>\n{items}  </channel>\n</rss>\n"
     )
 }
 

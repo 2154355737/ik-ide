@@ -1,0 +1,232 @@
+name: Ik · Release
+
+on:
+  push:
+    tags: ["v*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ik-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Prepare release
+    if: vars.IK_IDE_RELEASES_ENABLED == 'true'
+    uses: ./.github/workflows/ik-release-prepare.yml
+
+  test:
+    needs: prepare
+    uses: ./.github/workflows/ik-test.yml
+
+  remote-servers:
+    name: Remote servers
+    needs: [prepare, test]
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      CARGO_INCREMENTAL: 0
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/build-setup
+        with:
+          target: aarch64-apple-darwin
+          source-sha: ${{ needs.prepare.outputs.source-sha }}
+      # One job builds every remote server, because a package cannot build the others' targets:
+      # the Linux ones are static and need only Rust's linker, the macOS ones need Apple's SDK.
+      - name: Compile remote servers
+        run: cargo xtask server
+      - name: Check the remote servers
+        run: |
+          for binary in target/remote-server/ik-ide-server-Linux-x86_64 target/remote-server/ik-ide-server-Linux-aarch64; do
+            # ELF: cross-built for Linux and only uploaded to hosts.
+            file -b "$binary" | grep -q '^ELF 64-bit'
+          done
+          darwin=target/remote-server/ik-ide-server-Darwin
+          file -b "$darwin-arm64" | grep -q 'Mach-O 64-bit executable arm64'
+          file -b "$darwin-x86_64" | grep -q 'Mach-O 64-bit executable x86_64'
+          # An empty input ends the server at once; a killed or failed process would not exit 0.
+          "$darwin-arm64" </dev/null
+      - uses: actions/upload-artifact@v7
+        with:
+          name: remote-servers
+          path: target/remote-server/ik-ide-server-*
+          compression-level: 0
+          if-no-files-found: error
+          overwrite: true
+
+  windows-servers:
+    name: Windows remote servers
+    needs: [prepare, test]
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      CARGO_INCREMENTAL: 0
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/build-setup
+        with:
+          target: x86_64-pc-windows-msvc
+          source-sha: ${{ needs.prepare.outputs.source-sha }}
+      # The Windows servers need the MSVC linker, so only a Windows runner can build them.
+      - name: Compile remote servers
+        run: cargo xtask server windows
+      - name: Check the remote servers
+        run: |
+          for binary in target/remote-server/ik-ide-server-Windows-x86_64 target/remote-server/ik-ide-server-Windows-aarch64; do
+            # PE executables start with "MZ".
+            [ "$(head -c 2 "$binary")" = MZ ]
+          done
+          # Windows starts only files named .exe. An empty input ends the server at once; a killed
+          # or failed process would not exit 0.
+          cp target/remote-server/ik-ide-server-Windows-x86_64 "$RUNNER_TEMP/ik-ide-server.exe"
+          "$RUNNER_TEMP/ik-ide-server.exe" </dev/null
+      - uses: actions/upload-artifact@v7
+        with:
+          name: remote-servers-windows
+          path: target/remote-server/ik-ide-server-*
+          compression-level: 0
+          if-no-files-found: error
+          overwrite: true
+
+  # The packages do not carry the remote servers: the app downloads the one an SSH host needs
+  # from the update channel. They become release assets here, deployed to the configured update host with the rest.
+  server-assets:
+    name: Stage remote servers
+    needs: [prepare, remote-servers, windows-servers]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Download remote servers
+        uses: actions/download-artifact@v8
+        with:
+          pattern: remote-servers*
+          merge-multiple: true
+          path: target/remote-server
+      - name: Stage release assets
+        run: |
+          node release/common/servers.mjs stage --dir target/remote-server \
+            --out "$RUNNER_TEMP/release-assets"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-assets-servers
+          path: ${{ runner.temp }}/release-assets
+          compression-level: 0
+          if-no-files-found: error
+          overwrite: true
+
+  macos-arm64:
+    name: macOS arm64
+    needs: [prepare, remote-servers, windows-servers]
+    uses: ./.github/workflows/ik-release-macos.yml
+    with:
+      source-sha: ${{ needs.prepare.outputs.source-sha }}
+      arch: arm64
+      runner: macos-26
+
+  macos-x64:
+    name: macOS x64
+    needs: [prepare, remote-servers, windows-servers]
+    uses: ./.github/workflows/ik-release-macos.yml
+    with:
+      source-sha: ${{ needs.prepare.outputs.source-sha }}
+      arch: x64
+      runner: macos-26
+
+  linux-x64:
+    name: Linux x64
+    needs: [prepare, remote-servers, windows-servers]
+    uses: ./.github/workflows/ik-release-linux.yml
+    with:
+      source-sha: ${{ needs.prepare.outputs.source-sha }}
+      arch: x64
+
+  linux-arm64:
+    name: Linux arm64
+    needs: [prepare, remote-servers, windows-servers]
+    uses: ./.github/workflows/ik-release-linux.yml
+    with:
+      source-sha: ${{ needs.prepare.outputs.source-sha }}
+      arch: arm64
+
+  windows-x64:
+    name: Windows x64
+    needs: [prepare, remote-servers, windows-servers]
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/ik-release-windows.yml
+    with:
+      source-sha: ${{ needs.prepare.outputs.source-sha }}
+      arch: x64
+
+  windows-arm64:
+    name: Windows arm64
+    needs: [prepare, remote-servers, windows-servers]
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/ik-release-windows.yml
+    with:
+      source-sha: ${{ needs.prepare.outputs.source-sha }}
+      arch: arm64
+
+  publish:
+    name: Assemble draft release
+    needs: [prepare, server-assets, macos-arm64, macos-x64, linux-x64, linux-arm64, windows-x64, windows-arm64]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify publication source
+        env:
+          SOURCE_SHA: ${{ needs.prepare.outputs.source-sha }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.release-tag }}
+        run: node release/common/source.mjs
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Download verified release assets
+        uses: actions/download-artifact@v8
+        with:
+          pattern: release-assets-*
+          path: release-assets
+          merge-multiple: true
+      # One writer creates the draft and SHA256SUMS only after all six targets pass
+      # verification. Publishing the draft, and deploying its assets to the update host, remain human steps.
+      - name: Upload release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.release-tag }}
+          SOURCE_SHA: ${{ needs.prepare.outputs.source-sha }}
+        run: node release/common/publish.mjs --tag "$RELEASE_TAG" --sha "$SOURCE_SHA" --dir release-assets

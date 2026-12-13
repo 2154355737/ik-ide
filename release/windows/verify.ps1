@@ -11,7 +11,7 @@ if ($LASTEXITCODE -ne 0) { throw 'cannot read the VERSION file' }
 $bundle = "$root/target/$Target/release/bundle"
 $work = Join-Path $env:RUNNER_TEMP 'ik-ide-installer-verification'
 New-Item -ItemType Directory -Force $work | Out-Null
-$update = "$root/crates/winc-app/src/updates/installer/update.ps1"
+$update = "$root/crates/ik-app/src/updates/installer/update.ps1"
 # The NSIS installer changes the user's Path and the MSI changes the machine's.
 function Get-CommandPath([string]$Kind) {
     $scope = if ($Kind -eq 'nsis') { 'User' } else { 'Machine' }

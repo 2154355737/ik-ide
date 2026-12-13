@@ -1,4 +1,4 @@
-//! 构建远端服务进程（`winc-server`）。
+//! 构建远端服务进程（`ik-server`）。
 //!
 //! 服务进程与安装包所在的系统无关：连接时按远端主机的系统上传对应的一个。发布时它们不放进
 //! 安装包，而是作为单独的发布文件，应用按需下载（见 `release/common/servers.mjs`）；自己构建的
@@ -93,7 +93,7 @@ pub fn build(only: &[String]) -> Result<PathBuf, String> {
         run(Command::new("rustup").args(["target", "add", target]))?;
         let mut command = Command::new(env!("CARGO"));
         command
-            .args(["build", "--release", "--locked", "-p", "winc-server"])
+            .args(["build", "--release", "--locked", "-p", "ik-server"])
             .args(["--target", target])
             .current_dir(root());
         if static_musl(target) {

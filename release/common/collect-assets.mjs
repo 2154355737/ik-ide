@@ -36,7 +36,7 @@ export function releaseAssets(platform, version) {
     name: role === "feed" ? suffix : `ik-ide-${version}-${platform}${suffix}`,
   }));
   const archMachine = { "linux-x64": "x86_64", "linux-arm64": "aarch64" }[platform];
-  if (archMachine && /^\d+\.\d+\.\d+$/.test(version)) {
+  if (archMachine && !/[-+]/.test(version)) {
     assets.push({
       directory: "arch", extension: ".pkg.tar.zst", update: false, feed: false,
       name: `ik-ide-${version}-1-${archMachine}.pkg.tar.zst`,

@@ -57,7 +57,7 @@ pub fn app(target: Option<&str>, prebuilt: bool) -> Result<(PathBuf, String), St
         |t| root().join("target").join(t).join("release"),
     );
     let bundle = built.join("bundle");
-    let version = winc_version::VERSION;
+    let version = ik_version::VERSION;
     let app = bundle.join("ik-ide.app");
     let _ = std::fs::remove_dir_all(&bundle);
     let contents = app.join("Contents");
@@ -290,22 +290,24 @@ pub fn dmg(signed: Option<&Path>, output: Option<&Path>) -> Result<(), String> {
     Ok(())
 }
 
-/// 返回应用 `app` 的版本号（`Info.plist` 里的 `CFBundleShortVersionString`）。
+/// 读取应用的对外版本标签；没有标签的旧包使用系统版本字段。
 ///
 /// # Errors
 ///
 /// `PlistBuddy` 无法运行、读不到这一项时返回错误描述。
 fn bundle_version(app: &Path) -> Result<String, String> {
-    let output = Command::new("/usr/libexec/PlistBuddy")
-        .args(["-c", "Print :CFBundleShortVersionString"])
-        .arg(app.join("Contents/Info.plist"))
-        .output()
-        .map_err(|e| format!("无法运行 PlistBuddy：{e}"))?;
-    let version = String::from_utf8_lossy(&output.stdout).trim().to_owned();
-    if !output.status.success() || version.is_empty() {
-        return Err(format!("读不到 {} 的版本号", app.display()));
+    for key in ["IkProductVersion", "CFBundleShortVersionString"] {
+        let output = Command::new("/usr/libexec/PlistBuddy")
+            .args(["-c", &format!("Print :{key}")])
+            .arg(app.join("Contents/Info.plist"))
+            .output()
+            .map_err(|e| format!("无法运行 PlistBuddy：{e}"))?;
+        let version = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+        if output.status.success() && !version.is_empty() {
+            return Ok(version);
+        }
     }
-    Ok(version)
+    Err(format!("读不到 {} 的版本号", app.display()))
 }
 
 /// 填充 dmg 的卷 `volume`（挂载着的根目录）：签好名的应用 `app`、「应用程序」的替身、
@@ -498,7 +500,7 @@ fn dmg_background(work: &Path, output: &Path) -> Result<(), String> {
         y0 = y - 12,
         y1 = y + 12,
     );
-    let picture = winc_preview::svg::load(&svg, None, None)?;
+    let picture = ik_preview::svg::load(&svg, None, None)?;
     let one = work.join("background.png");
     let two = work.join("background@2x.png");
     write_png(&one, &picture.render(w, h))?;
@@ -525,13 +527,13 @@ fn dmg_background(work: &Path, output: &Path) -> Result<(), String> {
 }
 
 /// 应用图标的源文件，相对 workspace 根目录。
-const ICON_SOURCE: &str = "crates/winc-app/assets/icon.svg";
+const ICON_SOURCE: &str = "crates/ik-app/assets/icon.svg";
 
 /// 项目文件文档图标的源文件，相对 workspace 根目录：大图，以及边长不超过 40 像素时用的小图
 /// （分界与 Windows 的文档图标相同）。
 const PROJECT_ICON_SOURCES: [&str; 2] = [
-    "crates/winc-app/assets/file-icons/project.svg",
-    "crates/winc-app/assets/file-icons/project-small.svg",
+    "crates/ik-app/assets/file-icons/project.svg",
+    "crates/ik-app/assets/file-icons/project-small.svg",
 ];
 
 /// 项目文件文档图标（`.icns`）的文件名（不含扩展名），即 `Info.plist` 中该类型的图标名。
@@ -598,11 +600,11 @@ fn project_icon(work: &Path, output: &Path) -> Result<(), String> {
 }
 
 /// 读取并解析 workspace 根目录下的 SVG 文件 `path`。
-fn load_svg(path: &str) -> Result<winc_preview::image::Picture, String> {
+fn load_svg(path: &str) -> Result<ik_preview::image::Picture, String> {
     let source = root().join(path);
     let text = std::fs::read_to_string(&source)
         .map_err(|e| format!("读不到 {}：{e}", source.display()))?;
-    winc_preview::svg::load(&text, None, None)
+    ik_preview::svg::load(&text, None, None)
 }
 
 /// 用 `render` 按 [`ICON_SIZES`] 的各个像素尺寸画出图标，经 `iconutil` 合成 `.icns` 写到
@@ -611,7 +613,7 @@ fn write_icns(
     work: &Path,
     name: &str,
     output: &Path,
-    render: impl Fn(u32) -> winc_preview::image::Pixels,
+    render: impl Fn(u32) -> ik_preview::image::Pixels,
 ) -> Result<(), String> {
     let io = |e: std::io::Error| e.to_string();
     let iconset = work.join(format!("{name}.iconset"));
@@ -637,9 +639,9 @@ fn write_icns(
 /// 整个图标按 [`MACOS_ICON_TILE`] 与 [`ICON_TILE`] 之比缩小后居中放在透明画布上，底板因此位于
 /// 模板规定的位置。
 pub(crate) fn macos_icon(
-    picture: &winc_preview::image::Picture,
+    picture: &ik_preview::image::Picture,
     size: u32,
-) -> winc_preview::image::Pixels {
+) -> ik_preview::image::Pixels {
     let inner = ((size as f32) * MACOS_ICON_TILE / ICON_TILE).round() as u32;
     let art = picture.render(inner, inner);
     let offset = (size - inner) / 2;
@@ -650,7 +652,7 @@ pub(crate) fn macos_icon(
         let at = (y + offset as usize) * row + 4 * offset as usize;
         rgba[at..at + from.len()].copy_from_slice(from);
     }
-    winc_preview::image::Pixels {
+    ik_preview::image::Pixels {
         width: size,
         height: size,
         rgba,
@@ -658,7 +660,7 @@ pub(crate) fn macos_icon(
 }
 
 /// 把 RGBA 像素（未预乘）写成 PNG。
-fn write_png(path: &Path, pixels: &winc_preview::image::Pixels) -> Result<(), String> {
+fn write_png(path: &Path, pixels: &ik_preview::image::Pixels) -> Result<(), String> {
     let file = File::create(path).map_err(|e| format!("{}：{e}", path.display()))?;
     let mut encoder = png::Encoder::new(BufWriter::new(file), pixels.width, pixels.height);
     encoder.set_color(png::ColorType::Rgba);
@@ -1070,6 +1072,8 @@ fn document_type<'a>(
 /// （`public.text`）和文件夹，由应用委托处理，声明了 `NSRequiredContext`，安装后即启用；不安装
 /// 扩展，也不修改任何文件类型的默认打开方式。
 fn info_plist(version: &str, updates: &sparkle::UpdateConfig, arch: &str) -> String {
+    let numeric = ik_version::NUMERIC_VERSION;
+    let semver = ik_version::SEMVER;
     let updates = updates.plist_entries(arch);
     let types = document_types();
     let exported = exported_types();
@@ -1131,8 +1135,10 @@ fn info_plist(version: &str, updates: &sparkle::UpdateConfig, arch: &str) -> Str
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>{version}</string>
+	<string>{numeric}</string>
 	<key>CFBundleVersion</key>
+	<string>{semver}</string>
+	<key>IkProductVersion</key>
 	<string>{version}</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.developer-tools</string>

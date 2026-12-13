@@ -1,7 +1,7 @@
 # RPM package for Fedora, RHEL 8 and newer, and openSUSE Tumbleweed: wraps the binaries already built on the
-# release runner, it does not compile. `package.sh` passes `winc_version` and `winc_files`.
+# release runner, it does not compile. `package.sh` passes `ik_version` and `winc_files`.
 Name:           ik-ide
-Version:        %{winc_version}
+Version:        %{ik_version}
 Release:        1
 Summary:        A lighter, faster desktop code editor
 License:        GPL-3.0-or-later
@@ -36,7 +36,7 @@ Recommends:     (poppler-utils or poppler-tools)
 A native Rust editor with its own rendering engine, Git integration and terminal.
 
 %install
-src=%{winc_files}
+src=%{ik_files}
 install -Dm755 "$src/ik-ide" "$src/ik-ide-pty" -t %{buildroot}%{_bindir}
 install -Dm644 "$src/ik-ide.desktop" "$src/ik-ide-url-handler.desktop" \
   -t %{buildroot}%{_datadir}/applications

@@ -5,7 +5,7 @@ target=${1:?缺少 Rust 目标平台}
 cd "$(dirname "$0")/../../.."
 source release/linux/target.sh
 version=$(node release/common/version.mjs)
-if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+if [[ $version == *-* || $version == *+* ]]; then
   echo "跳过非稳定版本 $version 的 Arch 打包"
   exit 0
 fi
@@ -16,7 +16,7 @@ rootfs=
 trap 'rm -rf -- "$workdir" ${rootfs:+"$rootfs"}' EXIT
 install -m755 "$release_dir/ik-ide" "$release_dir/ik-ide-pty" -t "$workdir"
 install -m644 release/linux/arch/PKGBUILD release/linux/ik-ide.desktop release/linux/ik-ide-url-handler.desktop \
-  release/linux/ik-ide.xml crates/winc-app/assets/file-icons/project.svg \
+  release/linux/ik-ide.xml crates/ik-app/assets/file-icons/project.svg \
   "$release_dir/bundle/icons/ik-ide.png" LICENSE NOTICE -t "$workdir"
 install -m644 release/linux/file-manager/* -t "$workdir"
 
@@ -56,7 +56,7 @@ package="ik-ide-$version-1-$machine.pkg.tar.zst"
 # 宿主机已经编译完毕。打包容器只封装文件，运行依赖由下方的安装验证检查。Arch Linux ARM 的
 # makepkg 默认生成 .pkg.tar.xz，这里统一为 .pkg.tar.zst。
 docker run --rm --network none --user "$(id -u):$(id -g)" \
-  --env HOME=/work --env "WINC_ARCH_VERSION=$version" --env PKGEXT=.pkg.tar.zst \
+  --env HOME=/work --env "IK_IDE_ARCH_VERSION=$version" --env PKGEXT=.pkg.tar.zst \
   --volume "$workdir:/work" --workdir /work "$image" \
   makepkg --nodeps --nosign
 

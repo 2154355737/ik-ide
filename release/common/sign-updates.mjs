@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { releaseAssets, requireFile } from "./collect-assets.mjs";
 import { channelBase, version as currentVersion } from "./config.mjs";
+import { versionParts } from "./version.mjs";
 import { signingKey, signBytes, signFeed, verifyFeed, verificationKey, publicKey } from "./update-signing.mjs";
 
 const escape = (value) => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
@@ -12,6 +13,7 @@ const escape = (value) => String(value).replaceAll("&", "&amp;").replaceAll("<",
 function signUpdates({ platform, version, bundle, key }) {
   const specs = releaseAssets(platform, version);
   const packages = specs.filter((spec) => spec.update);
+  const updateVersion = platform.startsWith("macos-") ? versionParts(version).semver : version;
   for (const spec of packages) requireFile(join(bundle, spec.directory, spec.name));
   const items = [];
   for (const spec of packages) {
@@ -23,7 +25,7 @@ function signUpdates({ platform, version, bundle, key }) {
     const arch = { "macos-arm64": "arm64", "linux-arm64": "aarch64", "windows-arm64": "aarch64" }[platform] ?? "x86_64";
     const installer = os === "windows" ? ` installer="${spec.directory}"` : "";
     const url = `${channelBase(version)}/${encodeURIComponent(spec.name)}`;
-    items.push(`    <item>\n      <title>${escape(version)}</title>\n      <sparkle:version>${escape(version)}</sparkle:version>\n      <sparkle:shortVersionString>${escape(version)}</sparkle:shortVersionString>\n${os === "macos" ? "      <sparkle:minimumSystemVersion>11.0</sparkle:minimumSystemVersion>\n" : ""}      <enclosure url="${escape(url)}" length="${statSync(file).size}" type="application/octet-stream" sparkle:os="${os}" arch="${arch}"${installer} sparkle:edSignature="${signature}"/>\n    </item>\n`);
+    items.push(`    <item>\n      <title>${escape(version)}</title>\n      <sparkle:version>${escape(updateVersion)}</sparkle:version>\n      <sparkle:shortVersionString>${escape(version)}</sparkle:shortVersionString>\n${os === "macos" ? "      <sparkle:minimumSystemVersion>11.0</sparkle:minimumSystemVersion>\n" : ""}      <enclosure url="${escape(url)}" length="${statSync(file).size}" type="application/octet-stream" sparkle:os="${os}" arch="${arch}"${installer} sparkle:edSignature="${signature}"/>\n    </item>\n`);
   }
   const xml = `<?xml version="1.0" encoding="utf-8"?>\n<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">\n  <channel>\n    <title>ik-ide</title>\n${items.join("")}  </channel>\n</rss>\n`;
   const feed = signFeed(xml, key);

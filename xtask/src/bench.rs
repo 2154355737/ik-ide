@@ -242,7 +242,7 @@ fn field(output: &str, key: &str) -> Option<f64> {
 /// 返回启动被测程序的命令：测量模式为 `mode`（即 `WINC_BENCH` 的值），配置和状态放在
 /// `target/samples/home` 里。
 ///
-/// 程序读取用户目录中的配置（见 `winc_config::config_path`）。预算按默认配置标定，开发者自己的
+/// 程序读取用户目录中的配置（见 `ik_config::config_path`）。预算按默认配置标定，开发者自己的
 /// 设置（例如显示换行符、平滑滚动）会改变测得的耗时，因此各平台读取用户目录的位置都指向这个目录，
 /// 不同机器上的结果才可比较。
 fn app(exe: &Path, mode: &str) -> Command {

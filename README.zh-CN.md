@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./crates/winc-app/assets/icon.svg" alt="ik-ide" width="128" />
+  <img src="./crates/ik-app/assets/icon.svg" alt="ik-ide" width="128" />
 </p>
 
 <h1 align="center">ik-ide</h1>
@@ -75,7 +75,7 @@ macOS 上的应用由系统启动，不继承 shell 的环境变量；需要保�
 需要 Rust 1.99.1，`rust-toolchain.toml` 会自动选用工具链。
 
 ```text
-cargo build --locked -p ik-ide -p winc-pty
+cargo build --locked -p ik-ide -p ik-pty
 cargo run --locked -p ik-ide -- --new-instance
 ```
 
@@ -100,21 +100,21 @@ cargo xtask bench                   # 测启动、内存、滚动，对照性能
 
 | crate | 职责 |
 | --- | --- |
-| `winc-core` | 文本、编辑、撤销、差异等与界面无关的基础 |
-| `winc-syntax` | 语法高亮：语言定义在构建前编译成 DFA 查找表 |
-| `winc-editor` | 文档、文件树、查找、Git、格式化等编辑器逻辑 |
-| `winc-vim` | Vim 模式的无界面部分：按键记法、命令表、命令的解析与求值 |
-| `winc-backend` | 文件系统的访问入口，区分本机路径与远端主机上的路径 |
-| `winc-server` | 运行在远端主机上的服务进程，经 SSH 为本机执行文件操作 |
-| `winc-watch` | 在文件所在的机器上监视目录（WSL 发行版内、远端主机上） |
-| `winc-preview` | 图片、SVG、Markdown、PDF、Word 文档、表格预览 |
-| `winc-typeset` | Markdown 预览的排版 |
-| `winc-pty` | 终端仿真和伪终端的辅助进程 |
-| `winc-config` | 配置和状态文件 |
-| `winc-i18n` | 界面文案（Fluent 语言包） |
-| `winc-version` | 产品版本号，取自 `VERSION` 文件 |
-| `winc-app` | 应用本体：窗口、事件、各个界面 |
-| `ik-ide` | 可执行文件的入口，只调用 `winc-app` |
+| `ik-core` | 文本、编辑、撤销、差异等与界面无关的基础 |
+| `ik-syntax` | 语法高亮：语言定义在构建前编译成 DFA 查找表 |
+| `ik-editor` | 文档、文件树、查找、Git、格式化等编辑器逻辑 |
+| `ik-vim` | Vim 模式的无界面部分：按键记法、命令表、命令的解析与求值 |
+| `ik-backend` | 文件系统的访问入口，区分本机路径与远端主机上的路径 |
+| `ik-server` | 运行在远端主机上的服务进程，经 SSH 为本机执行文件操作 |
+| `ik-watch` | 在文件所在的机器上监视目录（WSL 发行版内、远端主机上） |
+| `ik-preview` | 图片、SVG、Markdown、PDF、Word 文档、表格预览 |
+| `ik-typeset` | Markdown 预览的排版 |
+| `ik-pty` | 终端仿真和伪终端的辅助进程 |
+| `ik-config` | 配置和状态文件 |
+| `ik-i18n` | 界面文案（Fluent 语言包） |
+| `ik-version` | 产品版本号，取自 `VERSION` 文件 |
+| `ik-app` | 应用本体：窗口、事件、各个界面 |
+| `ik-ide` | 可执行文件的入口，只调用 `ik-app` |
 | `xtask` | 开发自动化：测试、基准、打包 |
 
 ## 参与贡献

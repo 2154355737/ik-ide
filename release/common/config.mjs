@@ -2,32 +2,35 @@
 import { appendFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { publicKey, signingKey } from "./update-signing.mjs";
-import { workspaceVersion } from "./version.mjs";
+import { versionParts, workspaceVersion } from "./version.mjs";
 
 export const version = () => workspaceVersion();
 
 export function msiVersion(version) {
-  const match = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/.exec(version);
-  if (!match) throw new Error(`not a semantic version: ${version}`);
-  const [major, minor, patch] = match.slice(1, 4).map(Number);
+  const { numeric, prerelease } = versionParts(version);
+  const [major, minor, patch] = numeric.split(".").map(Number);
   if (major > 255 || minor > 255 || patch > 65535) throw new Error(`${version} exceeds the MSI limits (255.255.65535)`);
-  const core = `${major}.${minor}.${patch}`;
-  if (!match[4]) return core;
-  const numbers = match[4].split(".").filter((part) => /^\d+$/.test(part));
+  if (!prerelease) return numeric;
+  const numbers = prerelease.slice(1).split(".").filter((part) => /^\d+$/.test(part));
   const revision = numbers.length ? Number(numbers.at(-1)) : 0;
   if (revision > 65535) throw new Error(`${version}: prerelease number exceeds 65535`);
-  return `${core}.${revision}`;
+  return `${numeric}.${revision}`;
 }
 
 // The project must provide its own HTTPS update host. There is no upstream fallback.
-export const channelOf = (version) => version.includes("-") ? "beta" : "stable";
+export const channelOf = (version) => versionParts(version).prerelease ? "beta" : "stable";
 export function channelBase(version) {
   const value = process.env.IK_IDE_UPDATE_BASE_URL;
-  if (!value || !/^https:\/\/[A-Za-z0-9.-]+(?::[0-9]+)?(?:\/[A-Za-z0-9._~/-]*)?$/.test(value)
-      || /(?:^|\.)winc\.si$/i.test(new URL(value).hostname)) {
+  if (!value || !/^https:\/\/[A-Za-z0-9.-]+(?::[0-9]+)?(?:\/[A-Za-z0-9._~/-]*)?$/.test(value)) {
     throw new Error("IK_IDE_UPDATE_BASE_URL must be the independent project's HTTPS update URL");
   }
-  const base = new URL(value).href.replace(/\/+$/, "");
+  const url = new URL(value);
+  const host = url.hostname.replace(/\.$/, "");
+  if (/(?:^|\.)winc\.si$/i.test(host)
+      || (["github.com", "raw.githubusercontent.com"].includes(host) && /^\/deeix-ai\/winc(?:\/|$)/i.test(url.pathname))) {
+    throw new Error("IK_IDE_UPDATE_BASE_URL must not point to the original project");
+  }
+  const base = url.href.replace(/\/+$/, "");
   return channelOf(version) === "beta" ? `${base}/beta` : base;
 }
 

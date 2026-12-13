@@ -1318,6 +1318,244 @@ dependencies = [
 ]
 
 [[package]]
+name = "ik-app"
+version = "0.1.0"
+dependencies = [
+ "arboard",
+ "block2 0.6.2",
+ "cpui-icons",
+ "cpui-render",
+ "ed25519-dalek",
+ "ik-backend",
+ "ik-config",
+ "ik-core",
+ "ik-editor",
+ "ik-emoji",
+ "ik-i18n",
+ "ik-lsp",
+ "ik-preview",
+ "ik-pty",
+ "ik-search",
+ "ik-syntax",
+ "ik-typeset",
+ "ik-version",
+ "ik-vim",
+ "libc",
+ "notify",
+ "objc2 0.6.5",
+ "objc2-core-foundation",
+ "png",
+ "pulldown-cmark",
+ "rfd",
+ "ropey",
+ "roxmltree",
+ "security-framework",
+ "sha2",
+ "tempfile",
+ "toml_edit 0.22.27",
+ "unicode-segmentation",
+ "unicode-width",
+ "wayland-backend",
+ "wayland-client",
+ "wayland-protocols",
+ "windows",
+ "windows-core",
+ "windows-sys 0.59.0",
+ "winit",
+ "x11-dl",
+ "zbus",
+ "zeno",
+]
+
+[[package]]
+name = "ik-backend"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "windows-sys 0.59.0",
+]
+
+[[package]]
+name = "ik-config"
+version = "0.1.0"
+dependencies = [
+ "ik-backend",
+ "ik-i18n",
+ "ik-syntax",
+]
+
+[[package]]
+name = "ik-core"
+version = "0.1.0"
+dependencies = [
+ "ik-emoji",
+ "ropey",
+ "unicode-segmentation",
+ "unicode-width",
+]
+
+[[package]]
+name = "ik-editor"
+version = "0.1.0"
+dependencies = [
+ "chardetng",
+ "encoding_rs",
+ "fancy-regex",
+ "ignore",
+ "ik-backend",
+ "ik-config",
+ "ik-core",
+ "ik-i18n",
+ "ik-lsp",
+ "ik-preview",
+ "ik-search",
+ "ik-syntax",
+ "libc",
+ "memchr",
+ "notify",
+ "png",
+ "regex",
+ "ropey",
+]
+
+[[package]]
+name = "ik-emoji"
+version = "0.1.0"
+
+[[package]]
+name = "ik-i18n"
+version = "0.1.0"
+dependencies = [
+ "fluent-bundle",
+ "fluent-syntax",
+ "sys-locale",
+ "unic-langid",
+]
+
+[[package]]
+name = "ik-ide"
+version = "0.1.0"
+dependencies = [
+ "ik-app",
+]
+
+[[package]]
+name = "ik-lsp"
+version = "0.1.0"
+dependencies = [
+ "globset",
+ "libc",
+ "notify",
+ "ropey",
+ "windows-sys 0.59.0",
+]
+
+[[package]]
+name = "ik-preview"
+version = "0.1.0"
+dependencies = [
+ "chardetng",
+ "encoding_rs",
+ "gif",
+ "ik-backend",
+ "ik-core",
+ "ik-i18n",
+ "image-webp",
+ "memchr",
+ "miniz_oxide 0.8.9",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "png",
+ "pulldown-cmark",
+ "roxmltree",
+ "windows",
+ "zeno",
+ "zune-jpeg",
+]
+
+[[package]]
+name = "ik-pty"
+version = "0.1.0"
+dependencies = [
+ "ik-emoji",
+ "ik-version",
+ "libc",
+ "unicode-width",
+ "vte",
+ "windows-sys 0.59.0",
+]
+
+[[package]]
+name = "ik-search"
+version = "0.1.0"
+dependencies = [
+ "chardetng",
+ "encoding_rs",
+ "fancy-regex",
+ "ignore",
+ "ik-backend",
+ "ik-core",
+ "memchr",
+ "regex",
+]
+
+[[package]]
+name = "ik-server"
+version = "0.1.0"
+dependencies = [
+ "ik-backend",
+ "ik-search",
+ "ik-watch",
+]
+
+[[package]]
+name = "ik-syntax"
+version = "0.1.0"
+dependencies = [
+ "ik-core",
+ "limn-hl",
+ "memchr",
+ "regex-automata",
+ "ropey",
+]
+
+[[package]]
+name = "ik-typeset"
+version = "0.1.0"
+dependencies = [
+ "cpui-render",
+ "icu_segmenter",
+ "ik-core",
+ "ik-emoji",
+ "ik-i18n",
+ "ik-preview",
+ "ik-syntax",
+]
+
+[[package]]
+name = "ik-version"
+version = "0.1.0"
+
+[[package]]
+name = "ik-vim"
+version = "0.1.0"
+dependencies = [
+ "fancy-regex",
+ "ik-core",
+ "regex",
+ "ropey",
+]
+
+[[package]]
+name = "ik-watch"
+version = "0.1.0"
+dependencies = [
+ "ik-backend",
+ "ik-config",
+ "notify",
+]
+
+[[package]]
 name = "image"
 version = "0.25.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1329,13 +1567,6 @@ dependencies = [
  "num-traits",
  "png",
  "tiff",
-]
-
-[[package]]
-name = "ik-ide"
-version = "0.0.0"
-dependencies = [
- "winc-app",
 ]
 
 [[package]]
@@ -3392,237 +3623,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "winc-app"
-version = "0.0.0"
-dependencies = [
- "arboard",
- "block2 0.6.2",
- "cpui-icons",
- "cpui-render",
- "ed25519-dalek",
- "libc",
- "notify",
- "objc2 0.6.5",
- "objc2-core-foundation",
- "png",
- "pulldown-cmark",
- "rfd",
- "ropey",
- "roxmltree",
- "security-framework",
- "sha2",
- "tempfile",
- "toml_edit 0.22.27",
- "unicode-segmentation",
- "unicode-width",
- "wayland-backend",
- "wayland-client",
- "wayland-protocols",
- "winc-backend",
- "winc-config",
- "winc-core",
- "winc-editor",
- "winc-emoji",
- "winc-i18n",
- "winc-lsp",
- "winc-preview",
- "winc-pty",
- "winc-search",
- "winc-syntax",
- "winc-typeset",
- "winc-version",
- "winc-vim",
- "windows",
- "windows-core",
- "windows-sys 0.59.0",
- "winit",
- "x11-dl",
- "zbus",
- "zeno",
-]
-
-[[package]]
-name = "winc-backend"
-version = "0.0.0"
-dependencies = [
- "libc",
- "windows-sys 0.59.0",
-]
-
-[[package]]
-name = "winc-config"
-version = "0.0.0"
-dependencies = [
- "winc-backend",
- "winc-i18n",
- "winc-syntax",
-]
-
-[[package]]
-name = "winc-core"
-version = "0.0.0"
-dependencies = [
- "ropey",
- "unicode-segmentation",
- "unicode-width",
- "winc-emoji",
-]
-
-[[package]]
-name = "winc-editor"
-version = "0.0.0"
-dependencies = [
- "chardetng",
- "encoding_rs",
- "fancy-regex",
- "ignore",
- "libc",
- "memchr",
- "notify",
- "png",
- "regex",
- "ropey",
- "winc-backend",
- "winc-config",
- "winc-core",
- "winc-i18n",
- "winc-lsp",
- "winc-preview",
- "winc-search",
- "winc-syntax",
-]
-
-[[package]]
-name = "winc-emoji"
-version = "0.0.0"
-
-[[package]]
-name = "winc-i18n"
-version = "0.0.0"
-dependencies = [
- "fluent-bundle",
- "fluent-syntax",
- "sys-locale",
- "unic-langid",
-]
-
-[[package]]
-name = "winc-lsp"
-version = "0.0.0"
-dependencies = [
- "globset",
- "libc",
- "notify",
- "ropey",
- "windows-sys 0.59.0",
-]
-
-[[package]]
-name = "winc-preview"
-version = "0.0.0"
-dependencies = [
- "chardetng",
- "encoding_rs",
- "gif",
- "image-webp",
- "memchr",
- "miniz_oxide 0.8.9",
- "objc2-core-foundation",
- "objc2-core-graphics",
- "png",
- "pulldown-cmark",
- "roxmltree",
- "winc-backend",
- "winc-core",
- "winc-i18n",
- "windows",
- "zeno",
- "zune-jpeg",
-]
-
-[[package]]
-name = "winc-pty"
-version = "0.0.0"
-dependencies = [
- "libc",
- "unicode-width",
- "vte",
- "winc-emoji",
- "winc-version",
- "windows-sys 0.59.0",
-]
-
-[[package]]
-name = "winc-search"
-version = "0.0.0"
-dependencies = [
- "chardetng",
- "encoding_rs",
- "fancy-regex",
- "ignore",
- "memchr",
- "regex",
- "winc-backend",
- "winc-core",
-]
-
-[[package]]
-name = "winc-server"
-version = "0.0.0"
-dependencies = [
- "winc-backend",
- "winc-search",
- "winc-watch",
-]
-
-[[package]]
-name = "winc-syntax"
-version = "0.0.0"
-dependencies = [
- "limn-hl",
- "memchr",
- "regex-automata",
- "ropey",
- "winc-core",
-]
-
-[[package]]
-name = "winc-typeset"
-version = "0.0.0"
-dependencies = [
- "cpui-render",
- "icu_segmenter",
- "winc-core",
- "winc-emoji",
- "winc-i18n",
- "winc-preview",
- "winc-syntax",
-]
-
-[[package]]
-name = "winc-version"
-version = "0.0.0"
-
-[[package]]
-name = "winc-vim"
-version = "0.0.0"
-dependencies = [
- "fancy-regex",
- "regex",
- "ropey",
- "winc-core",
-]
-
-[[package]]
-name = "winc-watch"
-version = "0.0.0"
-dependencies = [
- "notify",
- "winc-backend",
- "winc-config",
-]
-
-[[package]]
 name = "windows"
 version = "0.62.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4056,14 +4056,14 @@ checksum = "b9cc00251562a284751c9973bace760d86c0276c471b4be569fe6b068ee97a56"
 
 [[package]]
 name = "xtask"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
+ "ik-config",
+ "ik-preview",
+ "ik-syntax",
+ "ik-version",
+ "ik-vim",
  "png",
- "winc-config",
- "winc-preview",
- "winc-syntax",
- "winc-version",
- "winc-vim",
 ]
 
 [[package]]

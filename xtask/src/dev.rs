@@ -23,78 +23,69 @@ struct Member {
 
 /// 各 crate 允许依赖的 workspace 内的包；未列出的 crate 不允许依赖任何内部包。
 ///
-/// 依赖只能指向更底层的 crate：`winc-backend`、`winc-emoji` 不依赖任何内部包，`winc-core` 只依赖
-/// `winc-emoji`；`winc-editor` 不依赖窗口与渲染，只有 `winc-app` 同时依赖编辑器与渲染层
+/// 依赖只能指向更底层的 crate：`ik-backend`、`ik-emoji` 不依赖任何内部包，`ik-core` 只依赖
+/// `ik-emoji`；`ik-editor` 不依赖窗口与渲染，只有 `ik-app` 同时依赖编辑器与渲染层
 /// （`cpui-render`，不是内部包）。
 /// 新增内部依赖时必须在此登记。
 const LAYERS: &[(&str, &[&str])] = &[
-    ("ik-ide", &["winc-app"]),
+    ("ik-ide", &["ik-app"]),
     (
-        "winc-app",
+        "ik-app",
         &[
-            "winc-backend",
-            "winc-config",
-            "winc-core",
-            "winc-editor",
-            "winc-emoji",
-            "winc-i18n",
-            "winc-lsp",
-            "winc-preview",
-            "winc-pty",
-            "winc-search",
-            "winc-syntax",
-            "winc-typeset",
-            "winc-version",
-            "winc-vim",
+            "ik-backend",
+            "ik-config",
+            "ik-core",
+            "ik-editor",
+            "ik-emoji",
+            "ik-i18n",
+            "ik-lsp",
+            "ik-preview",
+            "ik-pty",
+            "ik-search",
+            "ik-syntax",
+            "ik-typeset",
+            "ik-version",
+            "ik-vim",
         ],
     ),
     (
-        "winc-editor",
+        "ik-editor",
         &[
-            "winc-backend",
-            "winc-config",
-            "winc-core",
-            "winc-i18n",
+            "ik-backend",
+            "ik-config",
+            "ik-core",
+            "ik-i18n",
             // 编辑器使用协议位置、诊断和文档同步类型。
-            "winc-lsp",
-            "winc-preview",
-            "winc-search",
-            "winc-syntax",
+            "ik-lsp",
+            "ik-preview",
+            "ik-search",
+            "ik-syntax",
         ],
     ),
-    // `winc-typeset` 用 `winc-core` 判断哪些文字需要整形，与编辑区相同。
+    // `ik-typeset` 用 `ik-core` 判断哪些文字需要整形，与编辑区相同。
     (
-        "winc-typeset",
-        &[
-            "winc-core",
-            "winc-emoji",
-            "winc-i18n",
-            "winc-preview",
-            "winc-syntax",
-        ],
+        "ik-typeset",
+        &["ik-core", "ik-emoji", "ik-i18n", "ik-preview", "ik-syntax"],
     ),
-    ("winc-config", &["winc-backend", "winc-i18n", "winc-syntax"]),
-    ("winc-preview", &["winc-backend", "winc-core", "winc-i18n"]),
-    ("winc-syntax", &["winc-core"]),
-    ("winc-vim", &["winc-core"]),
-    ("winc-pty", &["winc-emoji", "winc-version"]),
-    ("winc-core", &["winc-emoji"]),
-    ("winc-search", &["winc-backend", "winc-core"]),
-    (
-        "winc-server",
-        &["winc-backend", "winc-search", "winc-watch"],
-    ),
-    // 消息中的路径与服务进程用同一种写法（`host_path`）；`winc-config` 仅测试依赖。
-    ("winc-watch", &["winc-backend", "winc-config"]),
-    // `xtask` 编译语言定义时与 `winc-syntax` 共用规则数据的格式。
+    ("ik-config", &["ik-backend", "ik-i18n", "ik-syntax"]),
+    ("ik-preview", &["ik-backend", "ik-core", "ik-i18n"]),
+    ("ik-syntax", &["ik-core"]),
+    ("ik-vim", &["ik-core"]),
+    ("ik-pty", &["ik-emoji", "ik-version"]),
+    ("ik-core", &["ik-emoji"]),
+    ("ik-search", &["ik-backend", "ik-core"]),
+    ("ik-server", &["ik-backend", "ik-search", "ik-watch"]),
+    // 消息中的路径与服务进程用同一种写法（`host_path`）；`ik-config` 仅测试依赖。
+    ("ik-watch", &["ik-backend", "ik-config"]),
+    // `xtask` 编译语言定义时与 `ik-syntax` 共用规则数据的格式。
     (
         "xtask",
         &[
-            "winc-config",
-            "winc-preview",
-            "winc-syntax",
-            "winc-version",
-            "winc-vim",
+            "ik-config",
+            "ik-preview",
+            "ik-syntax",
+            "ik-version",
+            "ik-vim",
         ],
     ),
 ];
@@ -206,7 +197,7 @@ fn layer_violations(members: &[Member]) -> Vec<String> {
 
 /// 读出 workspace 的成员：`crates/` 下的每个目录和 `xtask`。
 ///
-/// 依赖取每行第一个以 `winc-` 开头、且不同于包自身的标识符；写成 `名字.workspace = true` 或
+/// 依赖取每行第一个以 `ik-` 开头、且不同于包自身的标识符；写成 `名字.workspace = true` 或
 /// `名字 = …` 都能识别。
 ///
 /// # Errors
@@ -235,7 +226,7 @@ fn members(root: &Path) -> Result<Vec<Member>, String> {
             .lines()
             .filter_map(|l| {
                 let key = l.split(['=', '.', ' ']).next()?.trim();
-                (key.starts_with("winc-") && key != name).then(|| key.to_owned())
+                (key.starts_with("ik-") && key != name).then(|| key.to_owned())
             })
             .collect();
         members.push(Member { name, dir, deps });
@@ -447,7 +438,7 @@ pub fn tidy() -> Result<(), String> {
             .arg(exe)
             .output()
             .map_err(|e| format!("无法运行 nm：{e}"))?;
-        // 调试映射里每个目标文件一行：`… OSO /…/deps/winc-….rcgu.o`。
+        // 调试映射里每个目标文件一行：`… OSO /…/deps/ik-….rcgu.o`。
         for line in String::from_utf8_lossy(&output.stdout).lines() {
             if let Some((_, path)) = line.split_once(" OSO ") {
                 referenced.insert(PathBuf::from(path.trim()));

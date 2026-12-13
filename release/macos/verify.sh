@@ -104,7 +104,7 @@ verify_app() {
     echo "  $(basename "$binary"): $archs, macOS $minos+"
   done
 
-  # The remote servers are not in the app: it records them (WINC_REMOTE_SERVERS) and downloads
+  # The remote servers are not in the app: it records them (IK_IDE_REMOTE_SERVERS) and downloads
   # the one an SSH host needs.
   ! compgen -G "$app/Contents/Resources/ik-ide-server-*" >/dev/null \
     || fail "the app carries remote servers"

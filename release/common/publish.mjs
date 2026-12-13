@@ -7,7 +7,8 @@ import { pathToFileURL } from "node:url";
 
 import { releaseAssets, releasePlatforms, requireFile } from "./collect-assets.mjs";
 import { serverAsset, serverSystems } from "./servers.mjs";
-import { workspaceVersion } from "./version.mjs";
+import { channelOf } from "./config.mjs";
+import { currentNotes, workspaceVersion } from "./version.mjs";
 
 // SHA256SUMS uses the GNU coreutils format (`sha256sum -c SHA256SUMS`; on Windows compare with
 // `Get-FileHash <file> -Algorithm SHA256`).
@@ -74,7 +75,10 @@ function releaseNotes(version) {
   const stem = `ik-ide-${version}`;
   const archX64 = releaseAssets("linux-x64", version).find((asset) => asset.directory === "arch");
   const archArm64 = releaseAssets("linux-arm64", version).find((asset) => asset.directory === "arch");
-  return `### ⏬ Download
+  const notes = ["zh-cn", "en"].map((locale) => currentNotes(locale, version)).join("\n\n");
+  return `${notes}
+
+### Downloads
 
 | Platform | Download |
 | --- | --- |
@@ -125,8 +129,8 @@ async function main() {
     // The tag already exists and was verified above. An explicit target_commitish
     // can require workflow-write permission, which GITHUB_TOKEN cannot grant.
     release = JSON.parse(gh(["api", "--method", "POST", `repos/${repository}/releases`, "--input", "-"], JSON.stringify({
-      tag_name: tag, name: tag, draft: true,
-      prerelease: version.includes("-"), body: releaseNotes(version),
+      tag_name: tag, name: `Ik ${version}`, draft: true,
+      prerelease: channelOf(version) === "beta", body: releaseNotes(version),
     })));
   }
   gh(["release", "upload", tag, ...files.map((name) => join(directory, name)), "--repo", repository, "--clobber"]);

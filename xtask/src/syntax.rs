@@ -2,11 +2,11 @@
 
 use std::path::{Path, PathBuf};
 
-use winc_syntax::definition::{self, Def, RoleDef};
+use ik_syntax::definition::{self, Def, RoleDef};
 
 /// 语言定义所在的目录。
 pub fn languages_dir() -> PathBuf {
-    crate::root().join("crates/winc-syntax/languages")
+    crate::root().join("crates/ik-syntax/languages")
 }
 
 /// 读取全部内置语言元数据，按 id 排序。
@@ -219,7 +219,7 @@ pub fn run(args: &[String]) -> Result<bool, String> {
     }
     if args.iter().any(|a| a == "--bless") {
         let status = std::process::Command::new(env!("CARGO"))
-            .args(["test", "-p", "winc-syntax", "--lib", "tests::snapshots"])
+            .args(["test", "-p", "ik-syntax", "--lib", "tests::snapshots"])
             .env("WINC_SYNTAX_BLESS", "1")
             .status()
             .map_err(|e| e.to_string())?;

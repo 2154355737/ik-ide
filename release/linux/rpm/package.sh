@@ -16,7 +16,7 @@ files="$workdir/files"
 mkdir -p "$files"
 install -m755 "$release_dir/ik-ide" "$release_dir/ik-ide-pty" -t "$files"
 install -m644 release/linux/ik-ide.desktop release/linux/ik-ide-url-handler.desktop release/linux/ik-ide.xml \
-  crates/winc-app/assets/file-icons/project.svg "$release_dir/bundle/icons/ik-ide.png" LICENSE NOTICE \
+  crates/ik-app/assets/file-icons/project.svg "$release_dir/bundle/icons/ik-ide.png" LICENSE NOTICE \
   -t "$files"
 install -m644 release/linux/file-manager/* -t "$files"
 install -m644 release/linux/rpm/ik-ide.spec -t "$workdir"
@@ -28,8 +28,8 @@ image=fedora:42
 package="ik-ide-$version-$platform.rpm"
 docker run --rm --volume "$workdir:/work" "$image" bash -euc '
   dnf -y -q install rpm-build >/dev/null
-  rpmbuild -bb --define "_topdir /tmp/rpmbuild" --define "winc_version $1" \
-    --define "winc_files /work/files" /work/ik-ide.spec
+  rpmbuild -bb --define "_topdir /tmp/rpmbuild" --define "ik_version $1" \
+    --define "ik_files /work/files" /work/ik-ide.spec
   built=(/tmp/rpmbuild/RPMS/"$4"/ik-ide-*.rpm)
   ((${#built[@]} == 1)) || { echo "expected one RPM, found ${#built[@]}" >&2; exit 1; }
   cp "${built[0]}" "/work/$3"

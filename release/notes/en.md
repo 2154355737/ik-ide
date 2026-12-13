@@ -1,5 +1,5 @@
-## 0.2.991 · 2026-12-13
+## 0.01 · 2026-12-13
 
-- First independent ik-ide build, based on Winc by Chenyme and DEEIX AI.
-- Adds Ki's maintainer credit in Settings → About and an offline copy of the GPL license.
-- Uses its own settings, CLI, and release configuration.
+- First independent Ik release, maintained by Ki and based on Winc by Chenyme and DEEIX AI.
+- The Rust workspace, source files, and CI and release workflows use the Ik name. Builds and updates are independent of the original repository.
+- The `ik-ide` command, existing settings and workspace data, and editor, Git, terminal, SSH, and Agent features are unchanged.

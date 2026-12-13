@@ -30,7 +30,7 @@ cp -a "$appdir/usr" "$deb/"
 install -m644 release/linux/ik-ide-url-handler.desktop "$deb/usr/share/applications/"
 # The .winc-project type; the shared-mime-info trigger updates the database.
 install -Dm644 release/linux/ik-ide.xml "$deb/usr/share/mime/packages/ik-ide.xml"
-install -Dm644 crates/winc-app/assets/file-icons/project.svg \
+install -Dm644 crates/ik-app/assets/file-icons/project.svg \
   "$deb/usr/share/icons/hicolor/scalable/mimetypes/application-x-ik-ide-project.svg"
 desktop-file-validate "$deb/usr/share/applications/ik-ide-url-handler.desktop"
 install -Dm644 release/linux/file-manager/ik-ide-open-file.desktop release/linux/file-manager/ik-ide-open-folder.desktop \
