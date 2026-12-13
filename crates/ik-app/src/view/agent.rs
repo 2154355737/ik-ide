@@ -25,7 +25,6 @@ use transcript::draw_transcript;
 use crate::app::agent::cache::AgentMarkdown;
 
 const CHANGE_INSET: f32 = 16.0;
-const CHANGE_BOTTOM: f32 = 7.0;
 
 pub(super) fn tip(app: &App, frame: &mut Frame<'_>, control: Control) -> Option<(Rect, String)> {
     let mut parts = || app.agent_parts_with(|font, text| frame.measure(font, text));

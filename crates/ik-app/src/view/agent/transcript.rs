@@ -414,7 +414,7 @@ pub(super) fn draw_transcript(
                 {
                     0.0
                 } else {
-                    gap + if change_card { CHANGE_BOTTOM } else { 0.0 }
+                    gap
                 };
             (
                 block,
@@ -524,14 +524,12 @@ pub(super) fn draw_transcript(
     let scroll = app.agent.chat.max_scroll - app.agent.chat.from_end;
     let offset = area.y - scroll;
     for card in blocks.chunk_by(|(.., a), (.., b)| a.card.is_some() && a.card == b.card) {
-        let Some((first, .., item)) = card.first().filter(|(.., item)| item.card.is_some()) else {
+        let Some((first, ..)) = card.first().filter(|(.., item)| item.card.is_some()) else {
             continue;
         };
         let mut bounds = *first;
+        // Rows include symmetric vertical padding; the inter-card gap stays outside the surface.
         bounds.h = card.last().unwrap().0.bottom() - bounds.y;
-        if item.review {
-            bounds.h += CHANGE_BOTTOM;
-        }
         bounds.y += offset;
         if bounds.bottom() > area.y && bounds.y < area.bottom() {
             card_surface(frame, bounds, area, p.group_bg, None);
