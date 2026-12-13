@@ -74,10 +74,10 @@ fn shared_windows(name: &str) -> (Ik, Workspace, WindowKey, WindowKey) {
     let mut ik = Ik::new(None, None);
     let a = window(&mut ik, &ws, &ws.dir, &ws.dir.join("short.rs"));
     ik.app(a).enable_lsp(ws.key.clone());
-    wait(&mut ik, |winc| diagnosed(ik.app(a)));
+    wait(&mut ik, |ik| diagnosed(ik.app(a)));
     let member = ws.dir.join("crates/core");
     let b = window(&mut ik, &ws, &member, &member.join("src/lib.rs"));
-    wait(&mut ik, |winc| diagnosed(ik.app(b)));
+    wait(&mut ik, |ik| diagnosed(ik.app(b)));
     (ik, ws, a, b)
 }
 
@@ -86,7 +86,7 @@ fn wait(ik: &mut Ik, mut done: impl FnMut(&mut Ik) -> bool) {
     let until = Instant::now() + TIMEOUT;
     loop {
         ik.poll_lsp_for_test();
-        if done(winc) {
+        if done(ik) {
             return;
         }
         assert!(Instant::now() < until);
@@ -104,8 +104,8 @@ fn finish(mut ik: Ik, ws: Workspace) {
     for key in ik.keys() {
         ik.app(key).stop_all_lsp();
     }
-    wait(&mut ik, |winc| !ik.lsp_running_for_test());
-    drop(winc);
+    wait(&mut ik, |ik| !ik.lsp_running_for_test());
+    drop(ik);
     std::fs::remove_dir_all(ws.dir).unwrap();
 }
 
@@ -144,7 +144,7 @@ fn a_file_open_in_two_windows_is_served_in_one_and_handed_over_on_close() {
     let file = ws.dir.join("short.rs");
     let a = window(&mut ik, &ws, &ws.dir, &file);
     ik.app(a).enable_lsp(ws.key.clone());
-    wait(&mut ik, |winc| diagnosed(ik.app(a)));
+    wait(&mut ik, |ik| diagnosed(ik.app(a)));
     // 没有打开目录的窗口打开同一工作区中的同一文件。
     let b = ik.add_detached(blank_app(false));
     let app = ik.app(b);
@@ -176,7 +176,7 @@ fn a_file_open_in_two_windows_is_served_in_one_and_handed_over_on_close() {
     ik.app(a).close_documents(&[ida]);
     ik.settle_for_test();
     assert!(ik.app(b).editor.active().unwrap().lsp_attached());
-    wait(&mut ik, |winc| diagnosed(ik.app(b)));
+    wait(&mut ik, |ik| diagnosed(ik.app(b)));
     let calls = opened_and_closed(&ws.trace, &uri);
     assert_eq!(
         calls,
@@ -198,7 +198,7 @@ fn edits_to_files_open_in_another_window_are_refused_even_when_not_attached() {
     let file = ws.dir.join("short.rs");
     let a = window(&mut ik, &ws, &ws.dir, &file);
     ik.app(a).enable_lsp(ws.key.clone());
-    wait(&mut ik, |winc| diagnosed(ik.app(a)));
+    wait(&mut ik, |ik| diagnosed(ik.app(a)));
     // 第二个窗口打开重命名会修改的文本文件：该文件不由语言服务器提供功能。
     let b = ik.add_detached(blank_app(false));
     let other = ws.dir.join("a.txt");
@@ -210,13 +210,13 @@ fn edits_to_files_open_in_another_window_are_refused_even_when_not_attached() {
     let app = ik.app(a);
     app.jump_to(0, 5, 0);
     app.show_lsp_rename();
-    wait(&mut ik, |winc| ik.app(a).lsp_renaming());
+    wait(&mut ik, |ik| ik.app(a).lsp_renaming());
     ik.app(a).run(ik_editor::Command::Insert("renamed".into()));
     ik.app(a).commit_lsp_rename();
     let failed = |app: &App| {
         (app.jumps.name_hint.as_ref()).is_some_and(|hint| hint.text == t!("lsp-edit-failed"))
     };
-    wait(&mut ik, |winc| failed(ik.app(a)));
+    wait(&mut ik, |ik| failed(ik.app(a)));
     let text = |app: &App| {
         app.editor
             .active()
