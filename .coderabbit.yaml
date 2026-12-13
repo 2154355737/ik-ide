@@ -1,0 +1,85 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: zh-CN
+early_access: false
+tone_instructions: >-
+  使用简体中文，结论先行，简洁具体。只报告有证据、可操作的问题；注明文件、触发条件和影响。
+  区分已验证事实与推测，不把风格偏好写成缺陷，不重复 CI 已报告的问题。
+reviews:
+  profile: chill
+  auto_approvals:
+    enabled: false
+    allow_author_approval: false
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    drafts: false
+  review_progress: true
+  fail_commit_status: true
+  high_level_summary: true
+  high_level_summary_in_walkthrough: true
+  sequence_diagrams: false
+  poem: false
+  suggested_labels: false
+  auto_apply_labels: false
+  suggested_reviewers: false
+  auto_assign_reviewers: false
+  related_issues: false
+  related_prs: false
+  finishing_touches:
+    unit_tests:
+      enabled: false
+    simplify:
+      enabled: false
+    autofix:
+      enabled: false
+    fix_ci:
+      enabled: false
+    resolve_merge_conflict:
+      enabled: false
+  post_merge_actions: []
+  path_instructions:
+    - path: "**/*"
+      instructions: >-
+        重点检查功能回归、边界条件和真实缺陷，尊重已有未提交工作及最小变更原则。
+        保留 GPLv3、NOTICE 与原作者署名；独立仓库不能重新连接原项目的服务、密钥或发布通道。
+        方案同时考虑用户体验、开发者体验和代理可维护性，优先复用现有实现，避免一次性抽象。
+    - path: "crates/**/*.rs"
+      instructions: >-
+        这是 Rust 原生桌面编辑器。检查 Windows、macOS、Linux 的条件编译、路径编码、
+        资源生命周期、并发、子进程退出与取消；维护现有架构边界、焦点入口及测试覆盖。
+        涉及界面时复用原生组件、主题令牌与图标体系，不引入 Web 组件或多余说明文案。
+    - path: ".github/**/*"
+      instructions: >-
+        检查最小权限、fork PR 信任边界、密钥泄漏、表达式注入和依赖来源。
+        main 只允许仓库所有者通过 PR 合并，CI 不得绕过；审查机器人只能提供建议。
+        可复用发布工作流显式传递密钥，不通过 pull_request_target 执行不可信代码。
+    - path: "release/**/*"
+      instructions: >-
+        检查六目标打包、安装、卸载、更新签名及 SHA-256 校验，发布必须绑定不可变源码提交。
+        不移动已存在版本标签、不覆盖已发布版本，更新通道先上传产物后切换清单。
+        区分静态检查、编译通过、云端验证和真实设备验证，不以文案更改代替功能验证。
+chat:
+  art: false
+  auto_reply: false
+  allow_non_org_members: false
+knowledge_base:
+  automatic_linking_mode: disabled
+  linked_repositories: []
+  learnings:
+    scope: local
+  issues:
+    scope: local
+  pull_requests:
+    scope: local
+  web_search:
+    enabled: false
+  jira:
+    usage: disabled
+  linear:
+    usage: disabled
+  mcp:
+    usage: disabled
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - ".github/CONTRIBUTING.md"

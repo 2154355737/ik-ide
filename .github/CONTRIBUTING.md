@@ -7,6 +7,12 @@
 - 不启用自动合并，不向机器人或 GitHub App 授予分支规则绕过权限；Actions 不得批准 PR，所有外部贡献者的工作流须经维护者批准后运行。
 - 机器人可以提出建议，但不能代替代码所有者的人工审批。合并采用 squash，请使用中文标题和提交说明。
 
+### CodeRabbit 审查
+
+仓库通过 `.coderabbit.yaml` 配置 CodeRabbit：使用简体中文审查非草稿 PR，并跟进后续提交。关闭机器人自动批准、自动改代码和合并后操作；上下文限于本仓库。需要重审时，在 PR 中评论 `@coderabbitai review`；聊天需显式提及机器人。
+
+首次接入需要仓库所有者在 GitHub 安装 `coderabbitai` App，仅选择 `ik-ide`，并在 CodeRabbit 确认本仓库启用。配置文件本身不等于已安装。保留现有人工审查、七项 CI 和主分支权限，不将机器人加入规则绕过名单。机器人审查暂为辅助检查，未在真实 PR 验证前不加入必需检查，以免锁死合并。
+
 Thank you for helping improve ik-ide. This guide explains how to propose a change and what a pull
 request needs before it can be merged.
 
