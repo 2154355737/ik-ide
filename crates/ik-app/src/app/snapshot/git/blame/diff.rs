@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::app::DiffTarget;
+use crate::app::agent::surfaces::Intent;
 use crate::app::diff::DIFF_BLAME_W;
 use crate::app::git::blame::BlameKey;
 use crate::app::input::context_menu::MenuCommand;
@@ -47,7 +48,17 @@ fn each_side_of_a_diff_blames_its_own_version() {
     // 在行号栏上右键：菜单里是「逐行追溯」，打开以后两侧都多一栏，在行号与中间的连接带之间。
     let gutter = before.panes[LEFT].gutter;
     right_click(&mut app, (gutter.x + 4.0, gutter.y + 4.0));
-    assert_eq!(menu_commands(&app), [(MenuCommand::ToggleBlame, true)]);
+    assert_eq!(
+        menu_commands(&app),
+        [
+            (MenuCommand::ToggleBlame, true),
+            (MenuCommand::Codex(Intent::Add), false),
+            (MenuCommand::Codex(Intent::Explain), false),
+            (MenuCommand::Codex(Intent::Review), false),
+            (MenuCommand::Codex(Intent::Fix), false),
+            (MenuCommand::Codex(Intent::Tests), false),
+        ]
+    );
     assert!(!app.menu_checked(MenuCommand::ToggleBlame));
     app.run_menu_command(MenuCommand::ToggleBlame);
     paint(&mut app);

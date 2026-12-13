@@ -1,6 +1,7 @@
 //! Git 日志标签的测试：提交图、长说明的悬停、筛选、提交菜单、比较、标签与点选提交图。
 
 use super::*;
+use crate::app::agent::surfaces::Intent;
 
 mod menu;
 
@@ -465,7 +466,14 @@ fn command_clicks_select_commits_one_by_one_and_merge_their_changes() {
     app.open_context_menu(MenuTarget::LogCommits(oids.to_vec()), (0.0, 0.0));
     assert_eq!(
         menu_commands(&app),
-        [(MenuCommand::LogSquashCommits, false)]
+        [
+            (MenuCommand::LogSquashCommits, false),
+            (MenuCommand::Codex(Intent::Add), false),
+            (MenuCommand::Codex(Intent::Explain), false),
+            (MenuCommand::Codex(Intent::Review), false),
+            (MenuCommand::Codex(Intent::Fix), false),
+            (MenuCommand::Codex(Intent::Tests), false),
+        ]
     );
     app.overlays.context_menu = None;
 

@@ -259,13 +259,11 @@ agent-subagent-followup-request = 分配后续任务…
 agent-subagent-wait-request = 请求等待…
 
 agent-open = 打开 Codex
-agent-settings = Codex 设置…
 agent-context-add = 添加到 Codex 对话
 agent-context-explain = 解释此内容
 agent-context-review = 审查此内容
 agent-context-fix = 修复问题
 agent-context-tests = 补充测试
-agent-context-files = 文件与目录
 agent-context-project = 当前项目
 agent-context-terminal = 终端内容
 agent-context-commit = Git 提交

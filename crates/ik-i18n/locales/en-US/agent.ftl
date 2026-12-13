@@ -275,13 +275,11 @@ agent-subagent-followup-request = Assign follow-up task…
 agent-subagent-wait-request = Request wait…
 
 agent-open = Open Codex
-agent-settings = Codex Settings…
 agent-context-add = Add to Codex Chat
 agent-context-explain = Explain This Content
 agent-context-review = Review This Content
 agent-context-fix = Fix Problems
 agent-context-tests = Add Tests
-agent-context-files = Files and folders
 agent-context-project = Current project
 agent-context-terminal = Terminal content
 agent-context-commit = Git commit
