@@ -1,3 +1,8 @@
+## 0.01.1 · 2026-12-13
+
+- Pass signing secrets explicitly to reusable release workflows.
+- Keep the original v0.01 tag unchanged and retry the six-platform packages as a patch release.
+
 ## 0.01 · 2026-12-13
 
 - First independent Ik release, maintained by Ki and based on Winc by Chenyme and DEEIX AI.

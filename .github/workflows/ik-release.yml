@@ -15,7 +15,7 @@ concurrency:
 jobs:
   prepare:
     name: Prepare release
-    if: vars.IK_IDE_RELEASES_ENABLED == 'true'
+    if: vars.IK_IDE_RELEASES_ENABLED == 'true' && startsWith(github.ref, 'refs/tags/v')
     uses: ./.github/workflows/ik-release-prepare.yml
 
   test:
@@ -145,6 +145,16 @@ jobs:
     name: macOS arm64
     needs: [prepare, remote-servers, windows-servers]
     uses: ./.github/workflows/ik-release-macos.yml
+    secrets:
+      APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+      IK_IDE_UPDATE_PRIVATE_KEY: ${{ secrets.IK_IDE_UPDATE_PRIVATE_KEY }}
+      SIGN_AND_NOTARIZE_API_TOKEN: ${{ secrets.SIGN_AND_NOTARIZE_API_TOKEN }}
+      SIGN_AND_NOTARIZE_BASE_URL: ${{ secrets.SIGN_AND_NOTARIZE_BASE_URL }}
+      SIGN_AND_NOTARIZE_HELPER_URL: ${{ secrets.SIGN_AND_NOTARIZE_HELPER_URL }}
+      SIGN_AND_NOTARIZE_SCRIPT_URL: ${{ secrets.SIGN_AND_NOTARIZE_SCRIPT_URL }}
     with:
       source-sha: ${{ needs.prepare.outputs.source-sha }}
       arch: arm64
@@ -154,6 +164,16 @@ jobs:
     name: macOS x64
     needs: [prepare, remote-servers, windows-servers]
     uses: ./.github/workflows/ik-release-macos.yml
+    secrets:
+      APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+      IK_IDE_UPDATE_PRIVATE_KEY: ${{ secrets.IK_IDE_UPDATE_PRIVATE_KEY }}
+      SIGN_AND_NOTARIZE_API_TOKEN: ${{ secrets.SIGN_AND_NOTARIZE_API_TOKEN }}
+      SIGN_AND_NOTARIZE_BASE_URL: ${{ secrets.SIGN_AND_NOTARIZE_BASE_URL }}
+      SIGN_AND_NOTARIZE_HELPER_URL: ${{ secrets.SIGN_AND_NOTARIZE_HELPER_URL }}
+      SIGN_AND_NOTARIZE_SCRIPT_URL: ${{ secrets.SIGN_AND_NOTARIZE_SCRIPT_URL }}
     with:
       source-sha: ${{ needs.prepare.outputs.source-sha }}
       arch: x64
@@ -163,6 +183,8 @@ jobs:
     name: Linux x64
     needs: [prepare, remote-servers, windows-servers]
     uses: ./.github/workflows/ik-release-linux.yml
+    secrets:
+      IK_IDE_UPDATE_PRIVATE_KEY: ${{ secrets.IK_IDE_UPDATE_PRIVATE_KEY }}
     with:
       source-sha: ${{ needs.prepare.outputs.source-sha }}
       arch: x64
@@ -171,6 +193,8 @@ jobs:
     name: Linux arm64
     needs: [prepare, remote-servers, windows-servers]
     uses: ./.github/workflows/ik-release-linux.yml
+    secrets:
+      IK_IDE_UPDATE_PRIVATE_KEY: ${{ secrets.IK_IDE_UPDATE_PRIVATE_KEY }}
     with:
       source-sha: ${{ needs.prepare.outputs.source-sha }}
       arch: arm64
@@ -183,6 +207,10 @@ jobs:
       id-token: write
       attestations: write
     uses: ./.github/workflows/ik-release-windows.yml
+    secrets:
+      IK_IDE_UPDATE_PRIVATE_KEY: ${{ secrets.IK_IDE_UPDATE_PRIVATE_KEY }}
+      WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+      WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
     with:
       source-sha: ${{ needs.prepare.outputs.source-sha }}
       arch: x64
@@ -195,6 +223,10 @@ jobs:
       id-token: write
       attestations: write
     uses: ./.github/workflows/ik-release-windows.yml
+    secrets:
+      IK_IDE_UPDATE_PRIVATE_KEY: ${{ secrets.IK_IDE_UPDATE_PRIVATE_KEY }}
+      WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+      WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
     with:
       source-sha: ${{ needs.prepare.outputs.source-sha }}
       arch: arm64
@@ -242,5 +274,9 @@ jobs:
     permissions:
       contents: write
     uses: ./.github/workflows/ik-release-arch-repo.yml
+    secrets:
+      IK_IDE_ARCH_SIGNING_FINGERPRINT: ${{ secrets.IK_IDE_ARCH_SIGNING_FINGERPRINT }}
+      IK_IDE_ARCH_SIGNING_PASSPHRASE: ${{ secrets.IK_IDE_ARCH_SIGNING_PASSPHRASE }}
+      IK_IDE_ARCH_SIGNING_PRIVATE_KEY: ${{ secrets.IK_IDE_ARCH_SIGNING_PRIVATE_KEY }}
     with:
       release-tag: ${{ needs.prepare.outputs.release-tag }}

@@ -2,6 +2,13 @@ name: Ik · Release · Windows
 
 on:
   workflow_call:
+    secrets:
+      IK_IDE_UPDATE_PRIVATE_KEY:
+        required: true
+      WINDOWS_CERTIFICATE:
+        required: false
+      WINDOWS_CERTIFICATE_PASSWORD:
+        required: false
     inputs:
       source-sha:
         required: true
@@ -18,8 +25,9 @@ permissions:
 
 jobs:
   build:
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ${{ inputs.arch == 'arm64' && 'windows-11-arm' || 'windows-2022' }}
-    # 签名密钥仅在 release 环境的 v* 标签任务中可用；该环境不要求人工审批。
+    # 调用方显式传递密钥，release 环境同名密钥优先；只允许版本标签运行。
     # 不单独记录部署。
     environment:
       name: release

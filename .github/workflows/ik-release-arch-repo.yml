@@ -10,6 +10,13 @@ on:
         required: true
         type: string
   workflow_call:
+    secrets:
+      IK_IDE_ARCH_SIGNING_FINGERPRINT:
+        required: false
+      IK_IDE_ARCH_SIGNING_PASSPHRASE:
+        required: false
+      IK_IDE_ARCH_SIGNING_PRIVATE_KEY:
+        required: false
     inputs:
       release-tag:
         required: true
@@ -25,7 +32,7 @@ jobs:
       !github.event.release.prerelease && !contains(inputs.release-tag || github.event.release.tag_name, '+') &&
       !contains(inputs.release-tag || github.event.release.tag_name, '-')
     runs-on: ubuntu-24.04
-    # 签名密钥仅在 release 环境的 v* 标签任务中可用；该环境不要求人工审批。
+    # 调用方显式传递密钥，release 环境同名密钥优先；只允许版本标签运行。
     # 不单独记录部署。
     environment:
       name: release

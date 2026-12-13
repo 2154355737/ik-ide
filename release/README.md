@@ -21,6 +21,8 @@
 | 仓库变量 `IK_IDE_UPDATE_BASE_URL` | `https://github.com/<owner>/<repo>/releases` |
 | `release` 环境 Secret `IK_IDE_UPDATE_PRIVATE_KEY` | 本项目独立生成的 32 字节 Ed25519 seed，以 Base64 保存 |
 
+可复用的打包工作流必须显式声明并接收密钥；仅在环境中配置而不由调用方传递会得到空值。当前仓库同时配置同一更新密钥的仓库 Secret，调用方仅传递各平台所需密钥，环境同名密钥优先。所有打包任务仅接受版本标签。
+
 `release` 环境仅允许 `v*` 标签部署，不配置人工审核才能实现全自动发布。密钥不进入仓库、构建产物或日志，跨版本必须保持稳定；更换密钥需要另外设计已安装客户端的信任迁移。
 
 没有 Apple 或 Windows 商业签名凭据时，macOS 使用 ad-hoc 签名，Windows 安装包无 Authenticode 签名；系统可能提示来源未知。这不等同于签名更新失效：各平台更新包与更新清单仍使用独立 Ed25519 密钥签名。
