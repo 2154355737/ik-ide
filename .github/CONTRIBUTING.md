@@ -1,5 +1,12 @@
 # Contributing to ik-ide
 
+## 合并与自动化权限
+
+- 欢迎提交 Issue 和 PR；`main` 仅由仓库所有者 `@2154355737` 通过 PR 合并，不接受直接推送、强制推送或删除。
+- 外部 PR 需要代码所有者审查；新提交会使旧批准失效，讨论必须解决。所有者自己的 PR 可使用仅限 PR 的审查例外，但不能绕过三平台检查和测试。
+- 不启用自动合并，不向机器人或 GitHub App 授予分支规则绕过权限；Actions 不得批准 PR，所有外部贡献者的工作流须经维护者批准后运行。
+- 机器人可以提出建议，但不能代替代码所有者的人工审批。合并采用 squash，请使用中文标题和提交说明。
+
 Thank you for helping improve ik-ide. This guide explains how to propose a change and what a pull
 request needs before it can be merged.
 
