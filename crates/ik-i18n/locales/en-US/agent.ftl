@@ -206,6 +206,8 @@ agent-usage-total = Session total tokens
 agent-usage-last-cache = Latest call cache hits
 agent-usage-thread-cache = Thread cache hits
 agent-process-error = Could not connect to Codex: { $detail }
+agent-startup-exited = Codex CLI exited before connecting. Check the CLI path in Settings → Agent and make sure it supports app-server.
+agent-startup-timeout = Codex CLI did not connect in time. Check the CLI path in Settings → Agent and try again.
 agent-disconnected = Codex disconnected.
 agent-turn-failed = Codex could not finish the request.
 

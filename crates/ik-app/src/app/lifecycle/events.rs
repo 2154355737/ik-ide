@@ -886,6 +886,7 @@ impl App {
             self.request_redraw();
         }
 
+        let agent_startup_due = self.agent_startup_tick(now);
         let notice_due = self.notice_tick(now);
 
         if self
@@ -903,6 +904,7 @@ impl App {
         let mut wake = [
             self.status.until,
             notice_due,
+            agent_startup_due,
             committed,
             self.hint_tick(now),
             self.touch_tick(now),

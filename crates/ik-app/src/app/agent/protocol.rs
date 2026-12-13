@@ -21,7 +21,7 @@ mod tool_usage;
 mod user_input;
 pub(crate) use activity::{Activity, ActivityState};
 pub(crate) use development::{ChangeSet, EditKind, FilePatch, LineCounts, Step, StepState};
-pub(super) use history::HISTORY_PAGE;
+pub(super) use history::is_history_response;
 pub(crate) use preferences::effort_label;
 pub(crate) use preferences::{Model, ModelCatalog, Permission, Preferences};
 pub(crate) use queue::QueuedPrompt;
@@ -1020,7 +1020,7 @@ impl Session {
         root: Option<&Path>,
         value: &Json,
     ) -> (Vec<Json>, bool, Option<String>) {
-        if value.get("id").and_then(Json::as_number) == Some(f64::from(HISTORY_PAGE)) {
+        if is_history_response(value) {
             let (messages, changed) = self.receive_history(value);
             return (messages, changed, self.error_notice.take());
         }

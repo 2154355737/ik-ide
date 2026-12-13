@@ -190,6 +190,8 @@ agent-usage-total = 会话累计 Token
 agent-usage-last-cache = 最近调用缓存命中
 agent-usage-thread-cache = 会话缓存命中
 agent-process-error = 无法连接 Codex：{ $detail }
+agent-startup-exited = Codex CLI 在建立连接前已退出。请在「设置 → Agent」检查 CLI 路径，并确认该版本支持 app-server。
+agent-startup-timeout = 等待 Codex CLI 建立连接超时。请在「设置 → Agent」检查 CLI 路径后重试。
 agent-disconnected = Codex 已断开。
 agent-turn-failed = Codex 未能完成请求。
 

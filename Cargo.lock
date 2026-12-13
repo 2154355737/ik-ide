@@ -1319,7 +1319,7 @@ dependencies = [
 
 [[package]]
 name = "ik-app"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "arboard",
  "block2 0.6.2",
@@ -1369,7 +1369,7 @@ dependencies = [
 
 [[package]]
 name = "ik-backend"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "libc",
  "windows-sys 0.59.0",
@@ -1377,7 +1377,7 @@ dependencies = [
 
 [[package]]
 name = "ik-config"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "ik-backend",
  "ik-i18n",
@@ -1386,7 +1386,7 @@ dependencies = [
 
 [[package]]
 name = "ik-core"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "ik-emoji",
  "ropey",
@@ -1396,7 +1396,7 @@ dependencies = [
 
 [[package]]
 name = "ik-editor"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "chardetng",
  "encoding_rs",
@@ -1420,11 +1420,11 @@ dependencies = [
 
 [[package]]
 name = "ik-emoji"
-version = "0.1.1"
+version = "0.1.2"
 
 [[package]]
 name = "ik-i18n"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "fluent-bundle",
  "fluent-syntax",
@@ -1434,14 +1434,14 @@ dependencies = [
 
 [[package]]
 name = "ik-ide"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "ik-app",
 ]
 
 [[package]]
 name = "ik-lsp"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "globset",
  "libc",
@@ -1452,7 +1452,7 @@ dependencies = [
 
 [[package]]
 name = "ik-preview"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "chardetng",
  "encoding_rs",
@@ -1475,7 +1475,7 @@ dependencies = [
 
 [[package]]
 name = "ik-pty"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "ik-emoji",
  "ik-version",
@@ -1487,7 +1487,7 @@ dependencies = [
 
 [[package]]
 name = "ik-search"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "chardetng",
  "encoding_rs",
@@ -1501,7 +1501,7 @@ dependencies = [
 
 [[package]]
 name = "ik-server"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "ik-backend",
  "ik-search",
@@ -1510,7 +1510,7 @@ dependencies = [
 
 [[package]]
 name = "ik-syntax"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "ik-core",
  "limn-hl",
@@ -1521,7 +1521,7 @@ dependencies = [
 
 [[package]]
 name = "ik-typeset"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "cpui-render",
  "icu_segmenter",
@@ -1534,11 +1534,11 @@ dependencies = [
 
 [[package]]
 name = "ik-version"
-version = "0.1.1"
+version = "0.1.2"
 
 [[package]]
 name = "ik-vim"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "fancy-regex",
  "ik-core",
@@ -1548,7 +1548,7 @@ dependencies = [
 
 [[package]]
 name = "ik-watch"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "ik-backend",
  "ik-config",
@@ -4056,7 +4056,7 @@ checksum = "b9cc00251562a284751c9973bace760d86c0276c471b4be569fe6b068ee97a56"
 
 [[package]]
 name = "xtask"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "ik-config",
  "ik-preview",

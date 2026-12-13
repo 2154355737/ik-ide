@@ -602,6 +602,83 @@ fn codex_switches_open_chats_without_resuming_or_leaving_the_app_server() {
     receive("turn/start");
 }
 #[test]
+fn codex_startup_exit_keeps_the_draft_and_allows_retry() {
+    use ik_config::Json;
+
+    for kind in [None, Some(std::io::ErrorKind::BrokenPipe)] {
+        let mut app = app_with(&sample_folder("codex-startup-exit"), true);
+        app.config.agent_enabled = Some(true);
+        assert!(app.run_action(Action::ToggleAgent));
+        let rpc = app.agent.capture_rpc();
+        app.agent.chat.draft.set_text("Keep this draft");
+        app.press_agent(Control::Input);
+        assert_eq!(
+            rpc.try_recv().unwrap().get("method").and_then(Json::as_str),
+            Some("initialize")
+        );
+
+        app.agent_closed(0, kind);
+        assert_eq!(
+            app.notices.history().back().unwrap().text,
+            ik_i18n::t!("agent-startup-exited")
+        );
+        assert_eq!(app.agent.chat.draft.text(), "Keep this draft");
+        assert!(!app.agent.chat.session.busy());
+
+        let retry = app.agent.capture_rpc();
+        app.press_agent(Control::Input);
+        let request = retry.try_recv().unwrap();
+        assert_eq!(
+            request.get("method").and_then(Json::as_str),
+            Some("initialize")
+        );
+    }
+}
+
+#[test]
+fn codex_startup_timeout_releases_the_chat_and_ignores_the_old_connection() {
+    use ik_config::Json;
+    use std::sync::mpsc::TryRecvError;
+    use std::time::Instant;
+
+    let mut app = app_with(&sample_folder("codex-startup-timeout"), true);
+    app.config.agent_enabled = Some(true);
+    assert!(app.run_action(Action::ToggleAgent));
+    let rpc = app.agent.capture_rpc();
+    app.agent.chat.draft.set_text("Keep this draft");
+    app.press_agent(Control::Input);
+    rpc.try_recv().unwrap();
+    let deadline = app.agent_startup_tick(Instant::now()).unwrap();
+    assert!(app.agent.chat.session.busy());
+    assert!(app.agent_startup_tick(deadline).is_none());
+    assert_eq!(rpc.try_recv().unwrap_err(), TryRecvError::Disconnected);
+    assert_eq!(
+        app.notices.history().back().unwrap().text,
+        ik_i18n::t!("agent-startup-timeout")
+    );
+    assert_eq!(app.agent.chat.draft.text(), "Keep this draft");
+    assert!(!app.agent.chat.session.busy());
+
+    let retry = app.agent.capture_rpc();
+    app.press_agent(Control::Input);
+    retry.try_recv().unwrap();
+    let result = Json::parse(r#"{"id":1,"result":{}}"#).unwrap();
+    app.agent_message(0, &result);
+    app.agent_closed(0, None);
+    assert_eq!(retry.try_recv().unwrap_err(), TryRecvError::Empty);
+
+    let retry_deadline = app.agent_startup_tick(Instant::now()).unwrap();
+    app.agent_message(1, &result);
+    for method in ["initialized", "model/list", "thread/start"] {
+        let request = retry.try_recv().unwrap();
+        assert_eq!(request.get("method").and_then(Json::as_str), Some(method));
+    }
+    assert!(app.agent_startup_tick(retry_deadline).is_none());
+    assert!(app.agent_server_running());
+    assert!(app.agent.chat.session.busy());
+}
+
+#[test]
 fn codex_errors_enter_ide_notification_history() {
     use crate::app::NoticeKind;
     use ik_config::Json;
