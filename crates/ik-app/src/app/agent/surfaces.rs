@@ -145,7 +145,9 @@ impl App {
                         }
                     }
                     if let Some(source) = &side.blame
-                        && (!in_project(&source.root) || !in_project(&source.path))
+                        && (!in_project(&source.path)
+                            || ik_backend::is_remote(&source.root)
+                            || !source.path.starts_with(&source.root))
                     {
                         return None;
                     }

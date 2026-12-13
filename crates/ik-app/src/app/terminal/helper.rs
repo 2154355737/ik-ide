@@ -931,6 +931,12 @@ impl App {
                     }
                     Request::Problems => self.run_output_arrived(id, lines),
                     Request::View | Request::Copy | Request::Codex => {
+                        if purpose == Request::Codex
+                            && let Some((_, context)) = t.pending_codex.as_mut()
+                            && let Some(source) = context.terminal.as_mut()
+                        {
+                            source.store_history(id, start, &lines);
+                        }
                         if let Some(tab) = t.by_id(id) {
                             tab.store_history(start, lines);
                         }

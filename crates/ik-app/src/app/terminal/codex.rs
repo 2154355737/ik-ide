@@ -1,9 +1,10 @@
 //! Capture terminal context with its command-time directory and load missing history once.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use ik_i18n::t;
-use ik_pty::protocol::{Block, Modes};
+use ik_pty::protocol::{Block, Line, Modes};
 
 use super::tab::Selection;
 use super::{App, Request, TermTab};
@@ -17,6 +18,8 @@ pub(crate) struct CodexCapture {
     blocks: Vec<Block>,
     range: (u64, u64),
     command: bool,
+    /// Command output belongs to this capture, independently of viewport cache eviction.
+    history: Option<BTreeMap<u64, String>>,
 }
 
 impl App {
@@ -26,7 +29,11 @@ impl App {
         block: Option<u32>,
         root: &Path,
     ) -> Option<CodexCapture> {
-        let tab = self.terminal.all_tabs().find(|tab| tab.id == id)?;
+        let tab = self
+            .terminal
+            .all_tabs()
+            .flat_map(TermTab::panes)
+            .find(|tab| tab.id == id)?;
         if tab.remote_target.is_some() || tab.modes.has(Modes::ALT_SCREEN) {
             return None;
         }
@@ -69,21 +76,36 @@ impl App {
                 return None;
             }
         }
-        Some(CodexCapture {
+        let mut capture = CodexCapture {
             id,
             epoch: tab.context_epoch,
             selection: tab.selection,
             blocks,
             range,
             command: selection.is_none(),
-        })
+            history: Some(BTreeMap::new()),
+        };
+        if capture.command {
+            for line in range.0..range.1 {
+                if let Some(row) = tab.line(line) {
+                    capture.store_history(id, line, std::slice::from_ref(row));
+                }
+            }
+        }
+        capture.history.as_ref()?;
+        Some(capture)
     }
 
     pub(in crate::app) fn read_codex_terminal(
         &self,
         source: &CodexCapture,
     ) -> Result<Option<String>, (u64, u64)> {
-        let Some(tab) = self.terminal.all_tabs().find(|tab| tab.id == source.id) else {
+        let Some(tab) = self
+            .terminal
+            .all_tabs()
+            .flat_map(TermTab::panes)
+            .find(|tab| tab.id == source.id)
+        else {
             return Ok(None);
         };
         if tab.context_epoch != source.epoch
@@ -154,9 +176,42 @@ impl App {
 }
 
 impl CodexCapture {
+    pub(super) fn store_history(&mut self, id: u16, start: u64, lines: &[Line]) {
+        if self.id != id || !self.command {
+            return;
+        }
+        let Some(history) = self.history.as_mut() else {
+            return;
+        };
+        let mut bytes = history.values().map(String::len).sum::<usize>();
+        for (offset, row) in lines.iter().enumerate() {
+            let line = start + offset as u64;
+            if !(self.range.0..self.range.1).contains(&line) {
+                continue;
+            }
+            bytes = bytes - history.get(&line).map_or(0, String::len) + row.text.len();
+            if bytes > CONTEXT_LIMIT {
+                self.history = None;
+                return;
+            }
+            history.insert(line, row.text.clone());
+        }
+    }
+
+    fn line_text<'a>(&'a self, tab: &'a TermTab, line: u64) -> Option<&'a str> {
+        self.history
+            .as_ref()?
+            .get(&line)
+            .map(String::as_str)
+            .or_else(|| tab.line(line).map(|row| row.text.as_str()))
+    }
+
     fn text(&self, tab: &TermTab) -> Result<Option<String>, (u64, u64)> {
+        if self.history.is_none() {
+            return Ok(None);
+        }
         let (from, end) = self.range;
-        let mut missing = (from..end).filter(|&line| tab.line(line).is_none());
+        let mut missing = (from..end).filter(|&line| self.line_text(tab, line).is_none());
         if let Some(first) = missing.next() {
             return Err((first, missing.next_back().unwrap_or(first) + 1));
         }
@@ -167,7 +222,7 @@ impl CodexCapture {
                 text.push_str("Output excerpt (first 200 lines):\n");
             }
             for line in from..end {
-                text.push_str(&tab.line(line).unwrap().text);
+                text.push_str(self.line_text(tab, line).unwrap());
                 text.push('\n');
                 if text.len() > CONTEXT_LIMIT {
                     return Ok(None);
@@ -307,7 +362,7 @@ mod tests {
 
     #[test]
     fn codex_terminal_history_waits_for_all_chunks_and_rejects_stale_sources() {
-        for change in 0..7 {
+        for change in 0..8 {
             let mut app = fixture(&format!("codex-history-{change}"));
             let context = app
                 .codex_context(&MenuTarget::Terminal(71, Some(8)))
@@ -338,6 +393,15 @@ mod tests {
                 3 => app.open_path(&sample_folder("codex-history-new-project")),
                 4 => app.terminal.tabs.clear(),
                 5 => app.terminal.tabs[0].context_epoch += 1,
+                7 => {
+                    let old = app.terminal.tabs.remove(0);
+                    let mut focused = TermTab::new(72, old.size);
+                    focused.split = Some(Box::new(super::super::TermSplit {
+                        others: vec![old],
+                        at: 0,
+                    }));
+                    app.terminal.tabs.push(focused);
+                }
                 _ => {}
             }
             let lines = if change == 6 {
@@ -361,7 +425,7 @@ mod tests {
                 lines,
                 more: false,
             });
-            if change == 0 {
+            if matches!(change, 0 | 7) {
                 assert_eq!(app.agent.chat.context[0].1, "first\nsecond\nt");
                 assert!(app.agent.chat.draft.text().contains(t!("agent-prompt-fix")));
             } else {
@@ -374,5 +438,55 @@ mod tests {
             );
             assert!(app.agent.chat.session.history.is_empty());
         }
+    }
+
+    #[test]
+    fn codex_captures_an_inactive_split_pane() {
+        let mut app = fixture("codex-inactive-pane");
+        let source = app.terminal.tabs.remove(0);
+        let mut foreground = TermTab::new(72, source.size);
+        foreground.split = Some(Box::new(super::super::TermSplit {
+            others: vec![source],
+            at: 0,
+        }));
+        app.terminal.tabs.push(foreground);
+        assert!(
+            app.codex_context(&MenuTarget::Terminal(71, Some(8)))
+                .is_some()
+        );
+    }
+
+    #[test]
+    fn codex_command_history_survives_pruning_away_from_the_viewport() {
+        let mut app = fixture("codex-command-history-prune");
+        let tab = &mut app.terminal.tabs[0];
+        tab.selection = None;
+        tab.history = (0, 500);
+        tab.rows.resize(24, Line::default());
+        tab.rows[0].text = "current screen".into();
+        tab.blocks[0].end = Some(500);
+        let context = app
+            .codex_context(&MenuTarget::Terminal(71, Some(8)))
+            .unwrap();
+        app.terminal.pending_codex = Some((Intent::Add, context));
+        app.terminal.requests.push((23, 71, Request::Codex));
+        for chunk in 0..2 {
+            app.terminal_message(FromHelper::History {
+                tab: 71,
+                id: 23,
+                start: chunk * 100,
+                lines: (0..100)
+                    .map(|i| Line {
+                        text: format!("output {}", chunk * 100 + i),
+                        ..Line::default()
+                    })
+                    .collect(),
+                more: chunk == 0,
+            });
+        }
+        let text = &app.agent.chat.context[0].1;
+        assert!(text.contains("output 0\n") && text.contains("output 199\n"));
+        assert!(!text.contains("current screen"));
+        assert!(app.terminal.pending_codex.is_none());
     }
 }

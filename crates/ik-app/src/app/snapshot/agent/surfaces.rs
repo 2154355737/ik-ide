@@ -441,6 +441,30 @@ fn codex_diff_rejects_either_sides_foreign_source() {
 }
 
 #[test]
+fn codex_diff_accepts_project_files_from_an_ancestor_repository() {
+    use ik_editor::diff_view::{BlameSource, DiffSide, DiffView};
+    let repository = sample_folder("codex-nested-project");
+    let root = repository.join("src");
+    let mut app = app_with(&root, false);
+    app.config.agent_enabled = Some(true);
+    let path = root.join("main.rs");
+    let language = ik_syntax::detect("main.rs");
+    let side = |title, text| {
+        DiffSide::new(title, text, None, language).with_blame(BlameSource {
+            root: repository.clone(),
+            path: path.clone(),
+            rev: None,
+        })
+    };
+    let index = app.editor.show_diff(
+        "nested",
+        DiffView::new(side("before", "old"), side("after", "new")),
+    );
+    let id = app.editor.documents[index].id;
+    assert!(app.codex_context(&MenuTarget::Diff(id, true)).is_some());
+}
+
+#[test]
 fn codex_short_markdown_block_in_large_document_keeps_only_the_block() {
     use crate::app::preview::markdown::drag::{DocStamp, Element};
     let dir = sample_folder("codex-large-markdown");
@@ -474,7 +498,7 @@ fn codex_attachments_share_height_and_leave_history_and_input_visible() {
     use crate::app::agent::images::Attachment;
     let mut app = app_with(&sample_folder("codex-attachment-height"), false);
     app.config.agent_enabled = Some(true);
-    app.frame.renderer = Some(offscreen(&app, (640.0, 420.0), SCALE));
+    app.frame.renderer = Some(offscreen(&app, (640.0, 322.0), SCALE));
     app.relayout();
     app.open_codex();
     app.agent.chat.images = (0..9)
@@ -489,6 +513,8 @@ fn codex_attachments_share_height_and_leave_history_and_input_visible() {
     app.agent.chat.input_lines = 6;
     paint(&mut app);
     let parts = app.agent_parts().unwrap();
+    assert!(parts.images.h >= 56.0, "{:?}", parts.images);
+    assert!(parts.contexts.h >= 32.0);
     assert!(parts.history.h >= crate::theme::AREA_LINE);
     assert!(parts.composer.y >= parts.history.bottom());
     assert!(parts.images.y >= parts.chat_row.bottom());

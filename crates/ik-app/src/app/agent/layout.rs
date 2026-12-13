@@ -54,13 +54,28 @@ impl Parts {
         let footer = card.bottom() - 14.0;
         let footer_y = footer - 8.0 - button_h;
         let body = inner.inset(8.0, 0.0);
+        let line_h = crate::theme::AREA_LINE;
+        let history_y = row_y + CHAT_ROW + 3.0;
         // Attachments share the space left after the header, history and one input line.
-        let attachment_room = (card.h - TOP_BAR - CHAT_ROW - 170.0 - status_h).max(0.0);
+        let attachment_room =
+            (footer_y - 4.0 - line_h - 7.0 - 8.0 - status_h - history_y - line_h).max(0.0);
         let mut context_chips = context::chips(&chat.context, (body.w - 8.0).max(0.0), measure);
+        let image_gap = if local && images > 0 { 8.0 } else { 0.0 };
+        let context_min = if local && !context_chips.is_empty() {
+            context::HEIGHT + context::GAP
+        } else {
+            0.0
+        };
+        // Keep a thumbnail row available before giving text chips additional rows.
+        let image_min = if local && images > 0 {
+            images::height(body.w, 1).min((attachment_room - context_min - image_gap).max(0.0))
+        } else {
+            0.0
+        };
         let context_height = if local {
             context::height(&context_chips)
                 .min(3.0 * (context::HEIGHT + context::GAP) - context::GAP)
-                .min(attachment_room)
+                .min((attachment_room - image_min - image_gap - context::GAP).max(0.0))
         } else {
             0.0
         };
@@ -96,10 +111,9 @@ impl Parts {
         } else {
             Rect::default()
         };
-        let line_h = crate::theme::AREA_LINE;
         let image_height = images::height(body.w, images)
             .min(184.0)
-            .min((attachment_room - context_space - 8.0).max(0.0));
+            .min((attachment_room - context_space - image_gap).max(0.0));
         // Grow only while space remains for the transcript (including an attached question).
         let available =
             (card.h - TOP_BAR - CHAT_ROW - 108.0 - image_height - status_h - context_space)
@@ -148,7 +162,6 @@ impl Parts {
         } else {
             Rect::default()
         };
-        let history_y = row_y + CHAT_ROW + 3.0;
         let queue_h = (chat.session.queue.len() as f32 * 44.0)
             .min(132.0)
             .min(((composer.y - history_y) * 0.45 / 44.0).floor() * 44.0);
