@@ -1,7 +1,7 @@
 ## 0.01.2 · 2026-12-14
 
 - Fix missing Codex approval cards and question forms when a server request and a history page share an ID. Approvals and questions remain available while older messages load.
-- Show separate messages when the Codex CLI exits before connecting or the connection takes more than 20 seconds. Keep the draft available for retry and ignore late replies from a connection that timed out.
+- Show separate messages when the Codex CLI exits before connecting or the connection takes more than 20 seconds. Keep the draft for retry, cancel pending session restores and list refreshes, and ignore late replies from a connection that timed out.
 - Update contribution, review, and merge rules and add a Simplified Chinese CodeRabbit review configuration.
 - ik-ide is independently maintained by Ki and retains the original attribution to Chenyme and DEEIX AI and the GPL-3.0-or-later license.
 

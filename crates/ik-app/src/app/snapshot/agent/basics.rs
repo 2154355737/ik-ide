@@ -679,6 +679,58 @@ fn codex_startup_timeout_releases_the_chat_and_ignores_the_old_connection() {
 }
 
 #[test]
+fn codex_startup_timeout_does_not_replay_a_session_resume() {
+    use ik_config::Json;
+    use std::sync::mpsc::TryRecvError;
+    use std::time::Instant;
+
+    let mut app = app_with(&sample_folder("codex-resume-timeout"), true);
+    app.config.agent_enabled = Some(true);
+    assert!(app.run_action(Action::ToggleAgent));
+    let existing_tab = app.agent.sessions.active_tab();
+    let _old_connection = app.agent.capture_rpc();
+    app.agent.chat.session.begin_test_turn("Previous question");
+    app.agent.chat.draft.set_text("Keep the existing draft");
+    new_local_chat(&mut app);
+    app.agent_closed(0, None);
+
+    let stalled = app.agent.capture_rpc();
+    app.agent.chat.draft.set_text("Start the connection");
+    app.press_agent(Control::Input);
+    let initialize = stalled.try_recv().unwrap();
+    assert_eq!(
+        initialize.get("method").and_then(Json::as_str),
+        Some("initialize")
+    );
+    app.press_agent(Control::ChatTab(existing_tab));
+    app.press_agent(Control::Sessions);
+    assert!(app.agent_session_parts().is_some());
+    let deadline = app.agent_startup_tick(Instant::now()).unwrap();
+    assert!(app.agent_startup_tick(deadline).is_none());
+    app.press_agent(Control::Sessions);
+    assert_eq!(app.agent.chat.draft.text(), "Keep the existing draft");
+
+    let retry = app.agent.capture_rpc();
+    app.agent.prime_rpc();
+    app.agent_message(1, &Json::parse(r#"{"id":1,"result":{}}"#).unwrap());
+    for method in ["initialized", "model/list"] {
+        let request = retry.try_recv().unwrap();
+        assert_eq!(request.get("method").and_then(Json::as_str), Some(method));
+    }
+    assert!(
+        matches!(retry.try_recv(), Err(TryRecvError::Empty)),
+        "reconnecting should not resume a chat or refresh the list until asked"
+    );
+
+    app.press_agent(Control::Input);
+    let request = retry.try_recv().expect("sending can retry the resume");
+    assert_eq!(
+        request.get("method").and_then(Json::as_str),
+        Some("thread/resume")
+    );
+}
+
+#[test]
 fn codex_errors_enter_ide_notification_history() {
     use crate::app::NoticeKind;
     use ik_config::Json;

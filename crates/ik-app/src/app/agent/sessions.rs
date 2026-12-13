@@ -271,7 +271,8 @@ impl Sessions {
     pub(super) fn cancel_pending(&mut self) {
         let pending = self.pending.take().is_some();
         let reload = std::mem::take(&mut self.reload);
-        self.failed |= pending || reload || self.resume_after_init.take().is_some();
+        let resume = self.resume_after_init.take().is_some();
+        self.failed |= pending || reload || resume;
     }
 }
 
