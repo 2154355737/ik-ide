@@ -1,6 +1,7 @@
 //! 每个窗口的 Agent 面板与本地 Codex 会话。权限状态和文件写入仍由 Codex 管理。
 
 pub(crate) mod cache;
+pub(crate) mod citations;
 pub(crate) mod images;
 mod interaction;
 mod layout;

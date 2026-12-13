@@ -9,6 +9,7 @@ fn new_local_chat(app: &mut App) {
     app.run_menu_command(crate::app::MenuCommand::AgentNewLocalChat);
 }
 
+mod citations;
 mod conversation;
 mod links;
 mod long_history;
